@@ -1,0 +1,107 @@
+{
+  "stage": "Detailed Trade Specification",
+  "progress_pct": 25,
+  "status_pill": "Specification Active",
+  "narrative_headline": "Crafting a Warm, Sustainable Sanctuary for Growth",
+  "story_chapters": [
+    {
+      "id": "vision",
+      "icon": "📋",
+      "title": "Section 1: Project Scope & Objectives",
+      "subtitle": "Target State Specification (Dream Twin)",
+      "content": "Transforming the kid's bedroom into a modern, healthy, and durable living space that grows with the child.",
+      "key_takeaways": [
+        "Natural warmth and high-quality aesthetics",
+        "Focus on child-safe, low-emission materials"
+      ],
+      "status": "In Progress"
+    },
+    {
+      "id": "baseline",
+      "icon": "📐",
+      "title": "Section 2: Existing Site Baseline & Geometry",
+      "subtitle": "Measured Baseline (Now Twin)",
+      "content": "Existing bedroom space currently slated for a full floor replacement and modernization.",
+      "key_takeaways": [
+        "Current flooring to be removed",
+        "Subfloor assessment required for parquet installation"
+      ],
+      "status": "Partially Confirmed"
+    },
+    {
+      "id": "decisions",
+      "icon": "🔨",
+      "title": "Section 3: Trade Decisions & Material Specifications",
+      "subtitle": "Evaluated Specifications & Selected Options",
+      "decisions_list": [
+        {
+          "topic": "Flooring Material",
+          "selected_or_favored": "Engineered Oak Parquet",
+          "alternatives_considered": "Laminate",
+          "rationale": "Superior repairability, natural warmth, and compliance with child-safe emission standards.",
+          "status": "Selected"
+        }
+      ]
+    },
+    {
+      "id": "standards",
+      "icon": "⚖️",
+      "title": "Section 4: Regulatory Compliance & Financial Subsidies",
+      "subtitle": "GEG Standards & BEG EM Funding Framework",
+      "key_takeaways": [
+        "Compliance with DIN EN 13489 for wood flooring",
+        "Adherence to AgBB schemes for low VOC emissions in children's rooms"
+      ],
+      "status": "Advisory Assessment"
+    }
+  ],
+  "living_parameters": [
+    {
+      "param": "Primary Material",
+      "value": "Engineered Oak",
+      "confirmed": true
+    },
+    {
+      "param": "Safety Standard",
+      "value": "Low-Emission / Child-Safe",
+      "confirmed": true
+    },
+    {
+      "param": "Installation Type",
+      "value": "Floating or Glued-down",
+      "confirmed": false
+    },
+    {
+      "param": "Room Type",
+      "value": "Kid's Bedroom",
+      "confirmed": true
+    },
+    {
+      "param": "Underfloor Heating",
+      "value": "To be determined",
+      "confirmed": false
+    }
+  ],
+  "interactive_prompts": [
+    {
+      "label": "Discuss Wall Finishes",
+      "prompt": "What eco-friendly paint options or wallpapers complement the oak parquet?"
+    },
+    {
+      "label": "Acoustic Insulation",
+      "prompt": "What impact sound insulation is recommended for a kid's room with parquet?"
+    },
+    {
+      "label": "Maintenance & Care",
+      "prompt": "How do we treat the oak surface to make it resistant to spills and play?"
+    },
+    {
+      "label": "Budget Estimate",
+      "prompt": "Can you provide a cost comparison between the selected oak and high-end laminate?"
+    }
+  ],
+  "project_name": "Kid's room renovation",
+  "project_number": 1,
+  "client_name": "Dwayne",
+  "last_updated": "2026-11-19T19:11:39.703239+00:00"
+}

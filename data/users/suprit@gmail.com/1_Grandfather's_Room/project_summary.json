@@ -1,0 +1,66 @@
+{
+  "is_empty": true,
+  "project_name": "Grandfather's Room",
+  "project_number": 1,
+  "client_name": "Suprit",
+  "last_updated": "2026-11-22T01:21:08.370473+00:00",
+  "stage": "Project Initiated",
+  "progress_pct": 0,
+  "status_pill": "Awaiting Consultation",
+  "narrative_headline": "Renovation scope established for Grandfather's Room. Consultation awaiting initial inquiry.",
+  "pipeline_phases": [
+    {
+      "phase_number": 1,
+      "name": "Scope & Needs Definition",
+      "status": "In Progress",
+      "progress_pct": 20,
+      "description": "Target vision articulated: Better space for moving wheelchair...",
+      "icon": "📋"
+    },
+    {
+      "phase_number": 2,
+      "name": "Site Baseline & Survey",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Room geometry, structural substrates, and baseline survey pending.",
+      "icon": "📐"
+    },
+    {
+      "phase_number": 3,
+      "name": "Trade Specifications",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Trade options and material specifications pending technical consultation.",
+      "icon": "🔨"
+    },
+    {
+      "phase_number": 4,
+      "name": "Building Physics & Subsidies",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Energetic standards (GEG) and federal subsidy frameworks pending.",
+      "icon": "⚖️"
+    },
+    {
+      "phase_number": 5,
+      "name": "Execution Planning",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Execution sequencing and contractor tendering pending.",
+      "icon": "📑"
+    }
+  ],
+  "trades_matrix": [],
+  "living_parameters": [],
+  "milestones": [
+    {
+      "stage_title": "Project Initiated",
+      "timestamp": "2026-11-22T01:21:08.369791+00:00",
+      "summary": "Project created with renovation idea: Better space for moving wheelchair",
+      "icon": "🚀",
+      "status": "Completed"
+    }
+  ],
+  "interactive_prompts": [],
+  "story_chapters": []
+}

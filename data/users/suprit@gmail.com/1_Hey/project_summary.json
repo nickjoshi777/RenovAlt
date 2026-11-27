@@ -1,0 +1,117 @@
+{
+  "project_name": "Hey",
+  "project_number": 1,
+  "client_name": "Suprit",
+  "last_updated": "2026-11-19T18:42:36.363115+00:00",
+  "stage": "Discovery & Advisory",
+  "progress_pct": 20,
+  "status_pill": "Active Advisory",
+  "narrative_headline": "Setting up the digital twin baseline for Hey.",
+  "story_chapters": [
+    {
+      "id": "vision",
+      "icon": "✨",
+      "title": "The Vision & Objectives",
+      "subtitle": "Target State (Dream Twin)",
+      "content": "Suprit's goal is hey. Residential bedroom modernization and energetic enhancement.",
+      "key_takeaways": [
+        "Enhance comfort, air quality, and spatial aesthetics",
+        "Select sustainable and durable surface materials",
+        "Ensure alignment with German residential standards"
+      ],
+      "status": "In Progress"
+    },
+    {
+      "id": "baseline",
+      "icon": "📐",
+      "title": "Space Baseline & Geometry",
+      "subtitle": "Existing State (Now Twin)",
+      "content": "Baseline room measurements and current surface conditions are being gathered.",
+      "key_takeaways": [
+        "Surface dimensions: Unconfirmed (pending room confirmation)",
+        "Subfloor & wall condition: Baseline assessment underway",
+        "Windows & ventilation: Inspection recommended"
+      ],
+      "status": "Gathering Data"
+    },
+    {
+      "id": "decisions",
+      "icon": "🔨",
+      "title": "Key Design & Material Decisions",
+      "subtitle": "Trade Choices & Selected Specifications",
+      "decisions_list": [
+        {
+          "topic": "Flooring Material",
+          "selected_or_favored": "Under Consideration",
+          "alternatives_considered": "Engineered Parquet, Low-VOC Linoleum, Laminate",
+          "rationale": "Balancing tactile warmth, hygiene, and durability.",
+          "status": "Exploring Options"
+        },
+        {
+          "topic": "Surface Coatings",
+          "selected_or_favored": "Mineral / Silicate Paint",
+          "alternatives_considered": "Standard Dispersion",
+          "rationale": "Diffusion-open wall paint to prevent humidity trapping.",
+          "status": "Proposed"
+        }
+      ]
+    },
+    {
+      "id": "standards",
+      "icon": "⚖️",
+      "title": "Standards, Subsidies & Guardrails",
+      "subtitle": "German Statutory & Financial Framework",
+      "key_takeaways": [
+        "GEG (Gebäudeenergiegesetz) rules apply for envelope upgrades",
+        "BEG EM federal subsidy potential (up to 15-20% for window/insulation measures)",
+        "Standard quiet hours (Ruhezeiten) respected during execution"
+      ],
+      "status": "Advisory Assessment"
+    }
+  ],
+  "living_parameters": [
+    {
+      "param": "Room Surface",
+      "value": "Awaiting measurement",
+      "confirmed": false
+    },
+    {
+      "param": "Floor Target",
+      "value": "High durability surface",
+      "confirmed": false
+    },
+    {
+      "param": "Wall Treatment",
+      "value": "Low-emission breathable paint",
+      "confirmed": true
+    },
+    {
+      "param": "Window & Heat",
+      "value": "Checking thermal efficiency",
+      "confirmed": false
+    },
+    {
+      "param": "Compliance Scope",
+      "value": "German GEG / DIN standards",
+      "confirmed": true
+    }
+  ],
+  "interactive_prompts": [
+    {
+      "label": "🪵 Compare Flooring Options",
+      "prompt": "What are the pros and cons of engineered oak parquet versus natural linoleum for this bedroom?"
+    },
+    {
+      "label": "💰 Check Subsidy Grants",
+      "prompt": "What funding subsidies (BAFA/KfW or § 35c EStG) can apply to this bedroom renovation?"
+    },
+    {
+      "label": "🌱 Healthy Wall Coatings",
+      "prompt": "Recommend certified low-emission paints (Blauer Engel) suitable for bedrooms."
+    },
+    {
+      "label": "📐 Step-by-Step Measurements",
+      "prompt": "What exact dimensions and surface details should I measure in my room next?"
+    }
+  ]
+}

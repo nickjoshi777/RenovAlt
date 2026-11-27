@@ -1,0 +1,607 @@
+{
+  "project_name": "twin's bedroom",
+  "project_description": "current study room to twin's bedroom",
+  "generated_at": "2026-11-25T17:13:19.180405+00:00",
+  "now_twin": {
+    "title": "NowTwin — Physical Site Baseline Survey",
+    "description": "Section 1: Standard Core Baseline Questions • Section 2: AI-Generated Baseline Analysis.",
+    "questions": [
+      {
+        "id": "now_floor_area",
+        "section": "Room Geometry & Dimensions",
+        "question": "Effective Room Floor Area (m²)",
+        "help": "Total usable interior floor area according to German WoFlV measurement norms.",
+        "type": "number",
+        "min_value": 2.0,
+        "max_value": 150.0,
+        "step": 0.5,
+        "unit": "m²",
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_ceiling_height",
+        "section": "Room Geometry & Dimensions",
+        "question": "Clear Ceiling Height (meters)",
+        "help": "Floor-to-ceiling clearance. Standard German residential height is ~2.45m to 2.60m.",
+        "type": "number",
+        "min_value": 1.8,
+        "max_value": 4.5,
+        "step": 0.05,
+        "unit": "m",
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_room_shape",
+        "section": "Room Geometry & Dimensions",
+        "question": "Room Floorplan Shape",
+        "help": "Identifies geometric irregularities, nooks, alcoves, or attic roof pitches.",
+        "type": "select",
+        "options": [
+          "Rectangular / Square (Standard)",
+          "L-Shaped with alcove / nook",
+          "Trapezoidal / Angled walls",
+          "Attic room with roof pitch (Dachschräge)"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_floor_covering",
+        "section": "Building Fabric & Existing Surfaces",
+        "question": "Current Surface Floor Covering",
+        "help": "Existing top surface finish to be removed, sanded, or overlaid.",
+        "type": "select",
+        "options": [
+          "Worn Carpet (Teppichboden)",
+          "Old Laminate",
+          "Existing Parquet / Wood Planks (Dielen)",
+          "Vinyl / PVC Floor",
+          "Ceramic Tiles",
+          "Bare Subfloor / Pre-renovation state"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_subfloor_type",
+        "section": "Building Fabric & Existing Surfaces",
+        "question": "Existing Subfloor Construction",
+        "help": "Determines leveling requirements, adhesive bonding, and DIN 4109 acoustic decoupling.",
+        "type": "radio",
+        "options": [
+          "Cement Screed (Zementestrich DIN 18560) — Solid concrete substrate",
+          "Wooden Joist Beams (Holzbalkendecke) — Typical in German Altbau older buildings",
+          "Anhydrite / Calcium Sulfate Flow Screed (Anhydritestrich)",
+          "Unsure / Requires on-site technical inspection"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_wall_finish",
+        "section": "Building Fabric & Existing Surfaces",
+        "question": "Existing Wall Surface & Plaster",
+        "help": "Vapor permeability and substrate condition for paint and coating selection.",
+        "type": "select",
+        "options": [
+          "Woodchip Wallpaper (Rauhfaser) with multiple paint coats",
+          "Smooth Mineral Plaster (Gipsputz / Kalkputz)",
+          "Drywall / Gypsum Wallboards (Gipskarton)",
+          "Exposed Brick / Solid Masonry",
+          "Unsure / Mixed substrates"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_ceiling_condition",
+        "section": "Building Fabric & Existing Surfaces",
+        "question": "Existing Ceiling Condition & Finish",
+        "help": "Structural integrity, cracks, or existing wallpaper on ceiling.",
+        "type": "select",
+        "options": [
+          "Smooth plaster in sound condition",
+          "Wallpapered ceiling (Rauhfaser)",
+          "Cracks, flaking paint, or loose plaster requiring repair",
+          "Wooden clad / exposed timber beams",
+          "Suspended drywall ceiling panels",
+          "Unsure"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_window_glazing",
+        "section": "Windows, Thermal Envelope & Shading",
+        "question": "Existing Window Glazing & Frame",
+        "help": "Thermal insulation baseline for GEG compliance and federal BEG EM subsidies.",
+        "type": "radio",
+        "options": [
+          "Double-Glazed Insulating Glass (Standard 1995-2015, Uw ~ 1.3 - 1.7)",
+          "Triple-Glazed Thermal Units (Modern, Uw <= 0.95 W/m²K)",
+          "Older Double-Glazing (Pre-1995 wooden frames with air leakage)",
+          "Single-Glazed Windows (High heat loss and condensation)",
+          "Unsure"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_window_frame",
+        "section": "Windows, Thermal Envelope & Shading",
+        "question": "Window Frame Material",
+        "help": "Frame composition for sealing and maintenance assessment.",
+        "type": "select",
+        "options": [
+          "White Plastic / PVC",
+          "Natural Wood / Timber",
+          "Aluminum",
+          "Wood-Aluminum Composite",
+          "Unsure"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_window_shading",
+        "section": "Windows, Thermal Envelope & Shading",
+        "question": "Exterior Shading & Blackout Capability",
+        "help": "Summer thermal protection and room darkening for restful sleep.",
+        "type": "radio",
+        "options": [
+          "External Roller Shutters (Rollläden) — Full blackout and thermal shield",
+          "Internal Roller Blinds / Cellular Shades",
+          "Standard Curtains Only",
+          "No Shading Installed"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_heating_system",
+        "section": "Heating & Technical Installations",
+        "question": "Current Heating Distribution in Room",
+        "help": "Heat delivery mechanism and low-temperature suitability.",
+        "type": "radio",
+        "options": [
+          "Standard Wall-Mounted Flat Radiator (Flachheizkörper)",
+          "Older Ribbed Cast-Iron Radiator (Rippenheizkörper)",
+          "Underfloor Heating (Fußbodenheizung)",
+          "Electric Convector / Radiator",
+          "No Dedicated Heat Source in Room"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_radiator_valves",
+        "section": "Heating & Technical Installations",
+        "question": "Radiator Valve & Control Mechanism",
+        "help": "Temperature regulation efficiency and smart home compatibility.",
+        "type": "select",
+        "options": [
+          "Mechanical thermostatic head (Standard 1-5 dial)",
+          "Manual screw valve without temperature sensor",
+          "Smart digital wireless thermostat",
+          "Underfloor heating manifold control",
+          "Unsure"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_electrical_sockets",
+        "section": "Heating & Technical Installations",
+        "question": "Existing Electrical Outlets & Wiring Condition",
+        "help": "Baseline outlet density and electrical safety (DIN 18015).",
+        "type": "select",
+        "options": [
+          "1 to 3 sockets (Insufficient device density, requires multi-plugs)",
+          "4 to 6 sockets (Standard residential arrangement)",
+          "7 or more sockets with modern ground and RCD protection",
+          "Older Altbau wiring without modern safety breaker"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_existing_defects",
+        "section": "Observed Deficiencies & Constraints",
+        "question": "Observed Deficiencies & Structural Issues (Select all that apply)",
+        "help": "Pinpoints remedial works required before applying surface finishes.",
+        "type": "multiselect",
+        "options": [
+          "Drafts or cold air sensation near window perimeter",
+          "Acoustic footfall noise audible from floor above (DIN 4109 deficit)",
+          "Subfloor creaking, uneven floor levelness, or loose boards",
+          "Wall micro-cracks, peeling wallpaper, or past moisture marks",
+          "High summer heat accumulation under roof or south-facing facade",
+          "Insufficient or awkwardly positioned electrical sockets",
+          "None / Room is structurally sound and dry"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_photos_upload",
+        "section": "Site Documentation & Photos",
+        "question": "Upload Existing Room Photography or Floorplan Sketches",
+        "help": "Upload photos of the current floor, walls, windows, and ceiling (PNG, JPG, PDF).",
+        "type": "file_upload",
+        "accept_types": [
+          "png",
+          "jpg",
+          "jpeg",
+          "pdf"
+        ],
+        "caption": "Site photos help the AI consultant accurately assess existing substrates and boundary conditions.",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "now_acoustic_reverberation",
+        "section": "Acoustic & Technical Baseline",
+        "question": "Acoustic Reverberation & Echo in Space",
+        "help": "Evaluates room acoustics for video conferencing and focused work.",
+        "type": "radio",
+        "options": [
+          "High echo / hollow sound: Hard surfaces reflect voice noticeably",
+          "Moderate: Some reverberation during calls",
+          "Good damping: Existing furnishings provide acoustic absorption"
+        ],
+        "required": false,
+        "is_ai_generated": true,
+        "default": null
+      },
+      {
+        "id": "now_window_glare",
+        "section": "Acoustic & Technical Baseline",
+        "question": "Screen Glare & Direct Solar Irradiation on Workspace",
+        "help": "Evaluates natural daylight angle on computer monitors.",
+        "type": "radio",
+        "options": [
+          "Significant direct sun causing screen glare during workday",
+          "Indirect daylight: Comfortable light levels with minor reflections",
+          "Low natural daylight: Room is shaded or north-facing"
+        ],
+        "required": false,
+        "is_ai_generated": true,
+        "default": null
+      },
+      {
+        "id": "now_socket_lan",
+        "section": "Acoustic & Technical Baseline",
+        "question": "Number of Wall Outlets & LAN / Network Connection",
+        "help": "Baseline for workstation power distribution and DIN 18015 home office standards.",
+        "type": "select",
+        "options": [
+          "Only 2-3 sockets, no hardwired LAN (relies on extension cables)",
+          "4-6 sockets, Wi-Fi only",
+          "Dedicated circuits with hardwired CAT-6/7 LAN outlet"
+        ],
+        "required": false,
+        "is_ai_generated": true,
+        "default": null
+      }
+    ]
+  },
+  "dream_twin": {
+    "title": "DreamTwin — Target Modernization & Aesthetic Vision",
+    "description": "Section 1: Standard Modernization Specifications • Section 2: AI-Generated Design Guidance.",
+    "questions": [
+      {
+        "id": "dream_design_style",
+        "section": "Design Atmosphere & Style Inspiration",
+        "question": "Target Design Style & Aesthetic Atmosphere",
+        "help": "Select an architectural style below to set the creative direction.",
+        "type": "radio",
+        "options": [
+          "🌿 Nordic Warm Minimalist: Natural pale oak, soft warm beige & muted sage, tactile linens, uncluttered lines (Recommended)",
+          "🪵 Modern Japandi: Dark smoked oak accents, warm textured limewash walls, low-profile furniture, tranquil harmony",
+          "📐 Contemporary Bauhaus: Precise architectural lines, pure white & prussian navy accents, timber balance",
+          "🏰 Timeless German Classic: High-profile white baseboards, natural engineered wood parquet, quiet elegance",
+          "🧸 Cozy Warm & Tactile: Soft cashmere tones, acoustic fluted oak slat accents, integrated warm 2700K lighting",
+          "💡 Architect's Recommendation: Warm neutral tones, certified eco-materials, and acoustic comfort"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_color_palette",
+        "section": "Design Atmosphere & Style Inspiration",
+        "question": "Curated Wall Color Harmony & Accents",
+        "help": "Architectural color schemes designed for rest, well-being, and spatial harmony.",
+        "type": "radio",
+        "options": [
+          "Cashmere Beige & Soft Linen (Calming, natural light reflecting, timeless — Recommended)",
+          "Soft Sage Green & Warm Natural Wood (Promotes relaxation and restful sleep)",
+          "Warm Ethereal Blue & Crisp White Accents (Serene, airy, and refreshing)",
+          "Warm Oat & Sand with Contrasting Oak Trim (High visual clarity, calming)",
+          "Rich Warm Earth Tones (Oatmeal, terracotta, and warm charcoal)",
+          "Custom color palette (Specify your preferred paint shades below)"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_color_custom",
+        "section": "Design Atmosphere & Style Inspiration",
+        "question": "Custom Paint Codes or Color Notes (Optional)",
+        "help": "e.g. Farrow & Ball Setting Plaster, RAL 9010 Warm White, or specific manufacturer swatches.",
+        "type": "text",
+        "placeholder": "e.g. Warm off-white RAL 9010 with a pale sage accent wall behind the bed",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_flooring_choice",
+        "section": "Planned Surface Finishes & Materials",
+        "question": "Preferred Flooring Material & Tactile Feel",
+        "help": "Evaluating tactile comfort, durability, and acoustic impact sound insulation under DIN 4109.",
+        "type": "radio",
+        "options": [
+          "Engineered Oak Parquet with Natural Hardwax Oil (Warm tactile feel, natural wood, repairable, DIN 4109 acoustic decoupling — Recommended)",
+          "Natural Linoleum on Cork Underlay (Naturally antibacterial, soft elastic feel, zero chemical emissions)",
+          "High-Grade Ecological Laminate with Sound-Absorbing Underlay (Durable, scratch-resistant)",
+          "Premium Low-Emission Wool Carpet with Certified Backing (Maximum softness, high acoustic damping)",
+          "Ceramic Tiles / Fine Stoneware (Durable, optimal thermal conductivity for underfloor heating)"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_wall_coating",
+        "section": "Planned Surface Finishes & Materials",
+        "question": "Wall Coating & Environmental Health Standards",
+        "help": "German DIN and eco-label standards protecting indoor air quality and mold prevention.",
+        "type": "radio",
+        "options": [
+          "Mineral Silicate Anti-Mold Paint (Vapor-permeable, zero VOC, Blauer Engel eco-certified — Highly Recommended)",
+          "Natural Clay Plaster / Lehmputz (Humidity regulating, natural allergen defense)",
+          "Ecological Washable Bio-Emulsion Paint (Easy to wipe clean, certified low emissions)",
+          "One Feature Accent Wall (Eco-Wallpaper) + Low-VOC Mineral Silicate Paint"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_baseboards",
+        "section": "Planned Surface Finishes & Materials",
+        "question": "Preferred Baseboard & Trim Finish",
+        "help": "Perimeter transition aesthetic connecting floor and wall surfaces.",
+        "type": "radio",
+        "options": [
+          "High-Profile German Altbau White Baseboards (Berliner Profil 80-120mm)",
+          "Modern Flush / Minimalist Skirting (Clean shadow gap or 40mm square edge)",
+          "Matching Hardwood / Parquet Veneer Baseboards",
+          "Standard White Modern Baseboard (60mm)"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_window_shading_goal",
+        "section": "Windows, Thermal & Heating Upgrades",
+        "question": "Target Window & Shading Modernization",
+        "help": "Thermal insulation, noise attenuation, and energy grant eligibility.",
+        "type": "radio",
+        "options": [
+          "Upgrade to Triple-Glazed Acoustic Window + Motorized Blackout Rollläden (Eligible for 15% BEG EM federal subsidy grant — Recommended)",
+          "Keep Existing Window + Install Custom Thermal Blackout Honeycomb Cellular Shades",
+          "Floor-to-Ceiling Drapes with Acoustic & Thermal Blackout Interlining",
+          "Standard Blackout Roller Blind is Sufficient"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_heating_upgrade",
+        "section": "Windows, Thermal & Heating Upgrades",
+        "question": "Heating System Modernization",
+        "help": "Low-temperature operation and energy efficiency optimization.",
+        "type": "radio",
+        "options": [
+          "Install Thin-Bed Underfloor Heating (Fußbodenheizung — Optimal comfort & heat pump ready)",
+          "Replace with Modern Low-Temperature Flat Radiator (High efficiency)",
+          "Install Smart Wireless Radiator Thermostats (App & schedule controlled)",
+          "Keep Existing Radiator System as is"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_storage_requirements",
+        "section": "Built-In Storage & Functional Layout",
+        "question": "Built-In Cabinetry & Storage Requirements",
+        "help": "Custom architectural joinery vs. loose furniture.",
+        "type": "radio",
+        "options": [
+          "Floor-to-Ceiling Custom Built-In Wardrobe System with interior lighting",
+          "Built-In Alcove Shelving / Nook Cabinetry",
+          "Under-Window Bench with Integrated Storage Drawers",
+          "Freestanding Wardrobe / Furniture Only (No built-in cabinetry)"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_functional_zones",
+        "section": "Built-In Storage & Functional Layout",
+        "question": "Essential Functional Zones to Plan For",
+        "help": "Select all functional zones to incorporate into the room layout.",
+        "type": "multiselect",
+        "options": [
+          "Primary Bed Zone with ergonomic orientation",
+          "Floor-to-Ceiling Built-In Wardrobe & Dressing Zone",
+          "Dedicated Workstation / Desk Zone with cable management",
+          "Cozy Reading Armchair with dedicated side lighting",
+          "Padded Play / Exercise Rug Zone",
+          "Acoustic Wall Slat Paneling Zone"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_lighting_concept",
+        "section": "Lighting Concept & Electrical Plan",
+        "question": "Lighting Concept & Circadian Atmosphere",
+        "help": "Glare-free illumination, dimmability, and circadian well-being.",
+        "type": "radio",
+        "options": [
+          "Multi-Tiered Circadian Lighting (Dimmable warm 2700K ceiling ambient + bedside reading lamps — Recommended)",
+          "Indirect LED Ceiling Cove Lighting (Glare-free, gentle ambient wash across ceiling)",
+          "Smart Connected Lighting with Automated Scenes (Relax, Reading, Morning energy)",
+          "Standard Central Pendant Fixture with Wall Dimmer"
+        ],
+        "required": true,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_electrical_upgrades",
+        "section": "Lighting Concept & Electrical Plan",
+        "question": "Electrical Modernization & Socket Expansion",
+        "help": "Wiring updates conforming to German DIN 18015 standards.",
+        "type": "radio",
+        "options": [
+          "Comprehensive Rewiring with Bedside Master Off-Switch and USB-C Outlets",
+          "Additional Wall Sockets along bed and workstation perimeters (DIN 18015)",
+          "Surface-Mounted Decorative Conduits / Minimal Intervention",
+          "Keep Existing Electrical Layout as is"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_must_keep",
+        "section": "Project Constraints, Budget & Timeline",
+        "question": "Elements to Preserve / Must Keep (Optional)",
+        "help": "Specific structural elements, historic doors, moldings, or furniture not to be removed.",
+        "type": "text",
+        "placeholder": "e.g. Do not demolish existing ceiling stucco; preserve original wooden door",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_timeline",
+        "section": "Project Constraints, Budget & Timeline",
+        "question": "Target Renovation Completion Horizon",
+        "help": "Desired timeframe for trade execution and completion.",
+        "type": "radio",
+        "options": [
+          "Immediate (within 1 to 2 months)",
+          "Quarterly Planning (3 to 6 months)",
+          "Flexible / Strategic planning horizon (6+ months)"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_budget_scope",
+        "section": "Project Constraints, Budget & Timeline",
+        "question": "Target Investment / Budget Scope",
+        "help": "Guides material grade selection, trade scheduling, and subsidy matching.",
+        "type": "select",
+        "options": [
+          "Essential Upgrade (€5,000 - €10,000) — Parquet/floor overlay, mineral paint, and lighting updates",
+          "Quality Architectural Modernization (€10,000 - €20,000) — New engineered wood parquet, acoustic subfloor, mineral paint, custom built-ins, and smart circadian lighting",
+          "Comprehensive High-End Transformation (€20,000+) — Triple-pane windows, underfloor heating, premium bespoke cabinetry",
+          "Flexible / Seeking architect's recommendation based on value and BEG subsidies"
+        ],
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_inspiration_upload",
+        "section": "Design Inspiration & Special Wishes",
+        "question": "Upload Design Inspiration, Pinterest Saves or Moodboards",
+        "help": "Upload visual images that capture the mood, colors, or furniture you love.",
+        "type": "file_upload",
+        "accept_types": [
+          "png",
+          "jpg",
+          "jpeg",
+          "pdf"
+        ],
+        "caption": "The AI consultant will analyze visual aesthetics and align trade specifications accordingly.",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_additional_notes",
+        "section": "Design Inspiration & Special Wishes",
+        "question": "Additional Special Wishes or Non-Negotiables (Optional)",
+        "help": "Describe any unique preferences, family heirlooms, or custom trade requirements.",
+        "type": "textarea",
+        "placeholder": "e.g. Prefer natural oak wood finishes, need integrated charging ports near the bed, want to minimize visible cables...",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null
+      },
+      {
+        "id": "dream_acoustic_slats",
+        "section": "Home Office Acoustic & Workstation Vision",
+        "question": "Acoustic Wall Paneling & Video Call Backdrop",
+        "help": "Absorbs voice reverberation and creates a professional video presence.",
+        "type": "radio",
+        "options": [
+          "Fluted Real-Wood Oak Slat Panels on Recycled Acoustic Felt (Class A sound absorption — Recommended)",
+          "Acoustic Fabric Wall Panels behind desk position",
+          "Mineral Silicate Wall Paint with Bookshelves for natural acoustic scattering"
+        ],
+        "required": false,
+        "is_ai_generated": true,
+        "default": null
+      },
+      {
+        "id": "dream_workstation_specs",
+        "section": "Home Office Acoustic & Workstation Vision",
+        "question": "Dedicated Workstation Ergonomics & Cable Management",
+        "help": "Select workstation requirements.",
+        "type": "multiselect",
+        "options": [
+          "Motorized Height-Adjustable Standing Desk zone (160x80cm minimum)",
+          "In-wall concealed cable conduit for dual/triple monitor arms",
+          "High-CRI 95+ non-flicker video call task lighting (500 lux DIN EN 12464)",
+          "Dedicated lockable document cabinetry / library shelving",
+          "Hardwired high-speed CAT-7 LAN outlet"
+        ],
+        "required": false,
+        "is_ai_generated": true,
+        "default": null
+      }
+    ]
+  }
+}

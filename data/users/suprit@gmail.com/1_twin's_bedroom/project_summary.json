@@ -1,0 +1,66 @@
+{
+  "is_empty": true,
+  "project_name": "twin's bedroom",
+  "project_number": 1,
+  "client_name": "Suprit",
+  "last_updated": "2026-11-25T17:14:05.409889+00:00",
+  "stage": "Project Initiated",
+  "progress_pct": 0,
+  "status_pill": "Awaiting Consultation",
+  "narrative_headline": "Renovation scope established for twin's bedroom. Consultation awaiting initial inquiry.",
+  "pipeline_phases": [
+    {
+      "phase_number": 1,
+      "name": "Initial Ideas",
+      "status": "In Progress",
+      "progress_pct": 20,
+      "description": "Goal: current study room to twin's bedroom...",
+      "icon": "📋"
+    },
+    {
+      "phase_number": 2,
+      "name": "Current Room",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Room dimensions, floor type, and existing wall condition.",
+      "icon": "📐"
+    },
+    {
+      "phase_number": 3,
+      "name": "Design & Style",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Colors, materials, and lighting atmosphere.",
+      "icon": "✨"
+    },
+    {
+      "phase_number": 4,
+      "name": "Work & Estimates",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Estimated costs by trade and potential government grants.",
+      "icon": "🔨"
+    },
+    {
+      "phase_number": 5,
+      "name": "Ready for Work",
+      "status": "Pending",
+      "progress_pct": 0,
+      "description": "Final plan export and contractor summary.",
+      "icon": "📑"
+    }
+  ],
+  "trades_matrix": [],
+  "living_parameters": [],
+  "milestones": [
+    {
+      "stage_title": "Project Initiated",
+      "timestamp": "2026-11-25T17:14:05.409889+00:00",
+      "summary": "Project created with renovation idea: current study room to twin's bedroom",
+      "icon": "🚀",
+      "status": "Completed"
+    }
+  ],
+  "interactive_prompts": [],
+  "story_chapters": []
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "user": "Here is the floorplan for the kid's room.",
+    "assistant": "I have received your floorplan.",
+    "attachments": [
+      {
+        "filename": "floorplan_test.dwg",
+        "size_bytes": 43,
+        "mime_type": "application/acad",
+        "s3_key": "suprit@gmail.com/1_Kid's_room_renovation/attachments/floorplan_test.dwg",
+        "local_path": "C:\\Suprit\\AI\\HIS Project\\renovaite_bedroom_collector\\data\\users\\suprit@gmail.com\\1_Kid's_room_renovation\\attachments\\floorplan_test.dwg"
+      }
+    ]
+  }
+]

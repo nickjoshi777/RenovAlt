@@ -1,0 +1,366 @@
+{
+  "project_name": "Grandmother's room",
+  "project_description": "Add a french window",
+  "generated_at": "2026-11-25T16:43:06.276431+00:00",
+  "now_twin": {
+    "title": "NowTwin — Physical Site Baseline Survey",
+    "description": "Predefined static physical questions combined with AI-tailored baseline questions analyzing your current room condition.",
+    "questions": [
+      {
+        "id": "now_floor_area",
+        "section": "Spatial Geometry & Measurements",
+        "question": "Effective Room Floor Area (m²)",
+        "help": "Total usable interior floor area according to German WoFlV measurement norms.",
+        "type": "number",
+        "min_value": 2.0,
+        "max_value": 150.0,
+        "step": 0.5,
+        "default": 16.0,
+        "unit": "m²",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_ceiling_height",
+        "section": "Spatial Geometry & Measurements",
+        "question": "Clear Ceiling Height (meters)",
+        "help": "Floor-to-ceiling clearance. Standard German residential height is ~2.45m to 2.60m.",
+        "type": "number",
+        "min_value": 1.8,
+        "max_value": 4.5,
+        "step": 0.05,
+        "default": 2.5,
+        "unit": "m",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_room_shape",
+        "section": "Spatial Geometry & Measurements",
+        "question": "Room Floorplan Shape",
+        "help": "Identifies geometric irregularities, nooks, or attic roof pitches.",
+        "type": "select",
+        "options": [
+          "Rectangular / Square (Standard)",
+          "L-Shaped with alcove / nook",
+          "Trapezoidal / Angled walls",
+          "Attic room with roof pitch (Dachschräge)"
+        ],
+        "default": "Rectangular / Square (Standard)",
+        "required": false,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_subfloor_type",
+        "section": "Building Fabric & Subfloor Substrate",
+        "question": "Existing Subfloor Construction",
+        "help": "Crucial for determining parquet adhesion, leveling requirements, and acoustic impact sound insulation (DIN 4109).",
+        "type": "radio",
+        "options": [
+          "Cement Screed (Zementestrich DIN 18560) — Solid concrete substrate",
+          "Wooden Joist Beams (Holzbalkendecke) — Typical in German Altbau older buildings",
+          "Anhydrite / Calcium Sulfate Flow Screed (Anhydritestrich)",
+          "Unsure / Requires on-site technical inspection"
+        ],
+        "default": "Cement Screed (Zementestrich DIN 18560) — Solid concrete substrate",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_floor_covering",
+        "section": "Building Fabric & Subfloor Substrate",
+        "question": "Current Surface Floor Covering",
+        "help": "Current top finish to be removed or overlaid.",
+        "type": "select",
+        "options": [
+          "Worn Carpet (Teppichboden)",
+          "Old Laminate",
+          "Existing Parquet / Wood Planks (Dielen)",
+          "Vinyl / PVC Floor",
+          "Ceramic Tiles",
+          "Bare Subfloor / Pre-renovation state"
+        ],
+        "default": "Worn Carpet (Teppichboden)",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_wall_finish",
+        "section": "Building Fabric & Subfloor Substrate",
+        "question": "Existing Wall Surface & Plaster",
+        "help": "Vapor permeability and substrate condition for paint/coating selection.",
+        "type": "select",
+        "options": [
+          "Woodchip Wallpaper (Rauhfaser) with multiple paint coats",
+          "Smooth Mineral Plaster (Gipsputz / Kalkputz)",
+          "Drywall / Gypsum Wallboards (Gipskarton)",
+          "Exposed Brick / Solid Masonry",
+          "Unsure / Mixed substrates"
+        ],
+        "default": "Woodchip Wallpaper (Rauhfaser) with multiple paint coats",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_window_glazing",
+        "section": "Thermal Envelope & Windows",
+        "question": "Existing Window Glazing & Frame",
+        "help": "Thermal insulation baseline for GEG compliance and federal BEG EM subsidies.",
+        "type": "radio",
+        "options": [
+          "Double-Glazed Insulating Glass (Standard 1995-2015, Uw ~ 1.3 - 1.7)",
+          "Triple-Glazed Thermal Units (Modern, Uw <= 0.95 W/m²K)",
+          "Older Double-Glazing (Pre-1995 wooden frames with air leakage)",
+          "Single-Glazed Windows (High heat loss and condensation)",
+          "Unsure"
+        ],
+        "default": "Double-Glazed Insulating Glass (Standard 1995-2015, Uw ~ 1.3 - 1.7)",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_window_shading",
+        "section": "Thermal Envelope & Windows",
+        "question": "Exterior Shading & Blackout Capability",
+        "help": "Summer thermal protection and room darkening for rest.",
+        "type": "radio",
+        "options": [
+          "External Roller Shutters (Rollläden) — Full blackout and thermal shield",
+          "Internal Roller Blinds / Cellular Shades",
+          "Standard Curtains Only",
+          "No Shading Installed"
+        ],
+        "default": "External Roller Shutters (Rollläden) — Full blackout and thermal shield",
+        "required": false,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_heating_system",
+        "section": "Heating & Technical Installations",
+        "question": "Current Heating Distribution in Room",
+        "help": "Hydraulic balancing and low-temperature heating suitability.",
+        "type": "radio",
+        "options": [
+          "Standard Wall-Mounted Flat Radiator (Flachheizkörper)",
+          "Older Ribbed Cast-Iron Radiator (Rippenheizkörper)",
+          "Underfloor Heating (Fußbodenheizung)",
+          "Electric Convector / Radiator",
+          "No Dedicated Heat Source in Room"
+        ],
+        "default": "Standard Wall-Mounted Flat Radiator (Flachheizkörper)",
+        "required": true,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_existing_defects",
+        "section": "Existing Deficiencies & Constraints",
+        "question": "Observed Deficiencies & Structural Issues (Select all that apply)",
+        "help": "Helps pinpoint remedial works required before surface finishes.",
+        "type": "multiselect",
+        "options": [
+          "Drafts or cold air sensation near window perimeter",
+          "Acoustic footfall noise audible from floor above (DIN 4109 deficit)",
+          "Subfloor creaking, uneven floor levelness, or loose boards",
+          "Wall micro-cracks, peeling wallpaper, or past moisture marks",
+          "High summer heat accumulation under roof or south-facing facade",
+          "Insufficient or awkwardly positioned electrical sockets",
+          "None / Room is structurally sound and dry"
+        ],
+        "default": [
+          "None / Room is structurally sound and dry"
+        ],
+        "required": false,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_photos_upload",
+        "section": "Site Documentation & Photos",
+        "question": "Upload Existing Room Photography or Floorplan Sketches",
+        "help": "Upload photos of the current floor, walls, windows, and ceiling (PNG, JPG, PDF).",
+        "type": "file_upload",
+        "accept_types": [
+          "png",
+          "jpg",
+          "jpeg",
+          "pdf"
+        ],
+        "caption": "Site photos help the AI consultant accurately assess existing substrates and boundary conditions.",
+        "required": false,
+        "is_ai_generated": false
+      },
+      {
+        "id": "now_door_thresholds",
+        "section": "Accessibility & Safety Baseline",
+        "question": "Doorway Thresholds & Step Heights (DIN 18040-2)",
+        "help": "Barrier-free access assessment for mobility aids and rollator clearance.",
+        "type": "radio",
+        "options": [
+          "Flush / Zero threshold: Level transition from hallway (DIN 18040 compliant)",
+          "Low wooden/metal threshold step (1 - 2 cm trip hazard)",
+          "Raised threshold or step (over 2.5 cm requiring ramp modification)"
+        ],
+        "default": "Low wooden/metal threshold step (1 - 2 cm trip hazard)",
+        "required": true,
+        "is_ai_generated": true
+      },
+      {
+        "id": "now_slip_hazard",
+        "section": "Accessibility & Safety Baseline",
+        "question": "Existing Floor Grip & Slip Resistance",
+        "help": "Fall-prevention assessment under German safety norms.",
+        "type": "radio",
+        "options": [
+          "Adequate grip: Non-slip surface with good tactile traction",
+          "Slippery: Polished tiles or slick laminate requiring caution",
+          "Uneven: Loose carpet edges or uneven floor transitions presenting trip risk"
+        ],
+        "default": "Adequate grip: Non-slip surface with good tactile traction",
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "now_light_switch_access",
+        "section": "Accessibility & Safety Baseline",
+        "question": "Lighting Switch Placement from Bed Position",
+        "help": "Accessible illumination for nocturnal movement and fall reduction.",
+        "type": "radio",
+        "options": [
+          "Switch accessible directly from bed position without standing",
+          "Switch located only at doorway entrance",
+          "No illuminated or easy-reach switches installed"
+        ],
+        "default": "Switch located only at doorway entrance",
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "now_door_width",
+        "section": "Accessibility & Safety Baseline",
+        "question": "Clear Door Opening Width (cm)",
+        "help": "DIN 18040-2 recommends at least 80 cm (standard) or 90 cm (wheelchair/rollator accessible).",
+        "type": "number",
+        "min_value": 60,
+        "max_value": 120,
+        "step": 5,
+        "default": 80,
+        "unit": "cm",
+        "required": false,
+        "is_ai_generated": true
+      }
+    ]
+  },
+  "dream_twin": {
+    "title": "DreamTwin — Target Modernization & Aesthetic Vision",
+    "description": "AI-generated questions focused on your target aesthetic, materials, layout, and lighting. If you are unsure, choose from the architectural recommendations and curated options provided.",
+    "questions": [
+      {
+        "id": "dream_design_style",
+        "section": "Design Atmosphere & Style Inspiration",
+        "question": "Target Design Style & Aesthetic Atmosphere",
+        "help": "Barrier-free comfort seamlessly integrated into elegant residential design.",
+        "type": "radio",
+        "options": [
+          "🏡 Warm Barrier-Free Elegance: Tactile natural oak, level thresholds, warm neutral tones, glare-free indirect lighting (Recommended)",
+          "🛋️ Classic German Gemütlichkeit: High-quality solid wood finishes, traditional comfortable proportions, acoustic calm",
+          "🌿 Nordic Senior Comfort: Clean uncluttered lines, pale beech/oak, contrast-enhanced light switches, ergonomic contours",
+          "💡 Architect's Recommendation: Full DIN 18040-2 compliance with concealed safety reinforcements and warm finishes"
+        ],
+        "default": "🏡 Warm Barrier-Free Elegance: Tactile natural oak, level thresholds, warm neutral tones, glare-free indirect lighting (Recommended)",
+        "required": true,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_color_palette",
+        "section": "Design Atmosphere & Style Inspiration",
+        "question": "Curated Color Harmony & Visual Contrast",
+        "help": "Color schemes with defined contrast between floor, walls, and doorways for visual depth and safety.",
+        "type": "radio",
+        "options": [
+          "Warm Oat & Sand with Contrasting Oak Trim (High visual clarity, calming, natural light enhancing — Recommended)",
+          "Soft Sage Green & Warm Cream (Restful for the eyes, peaceful atmosphere)",
+          "Warm Pearl White & Contrasting Walnut Accents (Sophisticated and easy to navigate)",
+          "Custom color palette (Specify below)"
+        ],
+        "default": "Warm Oat & Sand with Contrasting Oak Trim (High visual clarity, calming, natural light enhancing — Recommended)",
+        "required": true,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_flooring_choice",
+        "section": "Healthy Materials & Surface Specifications",
+        "question": "Barrier-Free Flooring Specification (DIN 18040)",
+        "help": "Evaluates slip resistance (R10), joint-friendly cushioning, and flush transitions.",
+        "type": "radio",
+        "options": [
+          "Matte Engineered Oak Parquet (Slip resistance R10, warm tactile feel, flush transitions — Recommended)",
+          "Natural Linoleum with Cork Core (Elastic, naturally non-slip, bacteriostatic, warm to bare feet)",
+          "Low-Pile Commercial Wool Blend Carpet (High slip resistance, maximum acoustic damping, wheelchair rollable)"
+        ],
+        "default": "Matte Engineered Oak Parquet (Slip resistance R10, warm tactile feel, flush transitions — Recommended)",
+        "required": true,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_furniture_layout",
+        "section": "Spatial Zones & Furniture Requirements",
+        "question": "Essential Accessibility & Furniture Features to Integrate",
+        "help": "Select all accessibility elements to design into the space.",
+        "type": "multiselect",
+        "options": [
+          "Barrier-free bed position with dual-side access and clear circulation (DIN 18040-2)",
+          "Flush zero-threshold door transitions into hallway and bathroom",
+          "Built-in wardrobe with pull-down clothes rails and illuminated interior",
+          "Comfortable armchair zone for reading and daytime relaxation",
+          "Accessible bedside power hub for medical/charging devices at comfortable height"
+        ],
+        "default": [
+          "Barrier-free bed position with dual-side access and clear circulation (DIN 18040-2)",
+          "Flush zero-threshold door transitions into hallway and bathroom",
+          "Accessible bedside power hub for medical/charging devices at comfortable height"
+        ],
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_lighting_concept",
+        "section": "Lighting & Acoustic Ambiance",
+        "question": "Lighting Concept & Safety Illumination",
+        "help": "Prevents disorientation and nocturnal fall risks.",
+        "type": "radio",
+        "options": [
+          "Motion-Activated Nocturnal Pathway Lighting + High-CRI Dimmable Ambient (Under-bed amber LED guide to door — Recommended)",
+          "Glare-Free Indirect Ceiling Cove Lighting with Bedside Master Switch",
+          "Smart Voice / Motion Automated Lighting Scenes"
+        ],
+        "default": "Motion-Activated Nocturnal Pathway Lighting + High-CRI Dimmable Ambient (Under-bed amber LED guide to door — Recommended)",
+        "required": true,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_budget_scope",
+        "section": "Investment & Timeline Planning",
+        "question": "Target Investment & KfW Barrier-Free Subsidy Program",
+        "help": "KfW Program 159 provides low-interest loans or grants for barrier-free conversions.",
+        "type": "select",
+        "options": [
+          "Essential Safety Modernization (€5,000 - €10,000) — Level threshold, R10 flooring, safety lighting",
+          "Comprehensive Barrier-Free Suite (€10,000 - €25,000) — Custom accessible built-ins, automated door openers, KfW grant compliant",
+          "Seeking maximum KfW subsidy grant advice"
+        ],
+        "default": "Comprehensive Barrier-Free Suite (€10,000 - €25,000) — Custom accessible built-ins, automated door openers, KfW grant compliant",
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_additional_notes",
+        "section": "Design Inspiration & Moodboards",
+        "question": "Specific Mobility Requirements or Medical Equipment (Optional)",
+        "help": "Detail any specific rollator/wheelchair dimensions, motorized bed requirements, or emergency pull-cords.",
+        "type": "textarea",
+        "placeholder": "e.g. Ensure 90cm turning clearance for rollator; need electrical socket for adjustable orthopedic mattress...",
+        "required": false,
+        "is_ai_generated": true
+      }
+    ]
+  }
+}

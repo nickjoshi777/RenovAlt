@@ -1,0 +1,201 @@
+{
+  "is_empty": false,
+  "project_name": "Baby's Room",
+  "project_number": 2,
+  "client_name": "Suprit",
+  "last_updated": "2026-11-22T01:50:34.214798+00:00",
+  "stage": "Conception & Material Options",
+  "progress_pct": 46,
+  "status_pill": "Active Advisory Workspace",
+  "narrative_headline": "Conception & Material Options dynamically synthesized by Summarizer agent for Baby's Room.",
+  "objectives": {
+    "core_scope": "Space for playing area",
+    "target_vision": "Refined Modern Living Space",
+    "color_harmony": "Warm Neutral Harmony",
+    "investment_scope": "Quality Architectural Modernization",
+    "key_requirements": [
+      "Room modernization tailored for Baby's Room",
+      "Compliance with German DIN standards and building regulations",
+      "Optimization of acoustic comfort, indoor air health, and thermal performance"
+    ]
+  },
+  "key_components": {
+    "spatial_geometry": "16.0 m² floor area, 2.50m ceiling clearance",
+    "building_fabric": "Cement Screed, Smooth Plaster",
+    "active_trade_count": 4
+  },
+  "pipeline_phases": [
+    {
+      "phase_number": 1,
+      "name": "Scope & Needs Definition",
+      "status": "Completed",
+      "progress_pct": 100,
+      "description": "Target vision articulated: Space for playing area...",
+      "icon": "📋"
+    },
+    {
+      "phase_number": 2,
+      "name": "Site Baseline & Survey",
+      "status": "In Progress",
+      "progress_pct": 50,
+      "description": "Room geometry and existing condition under survey.",
+      "icon": "📐"
+    },
+    {
+      "phase_number": 3,
+      "name": "Trade Specifications",
+      "status": "Active Advisory",
+      "progress_pct": 63,
+      "description": "Evaluating specifications across 4 trade chapter(s).",
+      "icon": "🔨"
+    },
+    {
+      "phase_number": 4,
+      "name": "Building Physics & Subsidies",
+      "status": "Active Assessment",
+      "progress_pct": 65,
+      "description": "Federal BEG EM & § 35c EStG funding paths mapped.",
+      "icon": "⚖️"
+    },
+    {
+      "phase_number": 5,
+      "name": "Execution Planning",
+      "status": "Queued",
+      "progress_pct": 0,
+      "description": "Contractor tendering and statutory quiet hours (Ruhezeiten).",
+      "icon": "📑"
+    }
+  ],
+  "trades_matrix": [
+    {
+      "trade_key": "flooring",
+      "name": "Flooring & Subfloor",
+      "icon": "🪵",
+      "status": "Evaluating Options",
+      "progress_pct": 65,
+      "selected_spec": "Evaluating Wood Flooring",
+      "alternatives": "Natural Linoleum, Laminate, Carpet",
+      "rationale": "Tactile warmth, durability, and impact sound decoupling compliant with DIN 4109.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "Detail the subfloor preparation and leveling requirements for Evaluating Wood Flooring."
+    },
+    {
+      "trade_key": "walls",
+      "name": "Wall & Ceiling Surface Coatings",
+      "icon": "🎨",
+      "status": "Evaluating Options",
+      "progress_pct": 70,
+      "selected_spec": "Mineral Silicate Breathable Paint",
+      "alternatives": "Clay Plaster, Bio-Emulsion Paint",
+      "rationale": "High vapor permeability prevents moisture trapping and inhibits mold formation (Blauer Engel certified).",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "What surface preparation is necessary before applying Mineral Silicate Breathable Paint?"
+    },
+    {
+      "trade_key": "windows",
+      "name": "Thermal Envelope & Windows",
+      "icon": "🪟",
+      "status": "Under Evaluation",
+      "progress_pct": 55,
+      "selected_spec": "Double-Glazed Thermal Units with Cellular Shading",
+      "alternatives": "Double-glazing maintenance vs Full frame replacement",
+      "rationale": "Thermal envelope enhancement compliant with GEG; eligible for 15% BEG EM federal subsidy.",
+      "subsidy_eligible": true,
+      "inquiry_prompt": "What are the exact technical requirements to qualify for federal BEG EM window subsidies?"
+    },
+    {
+      "trade_key": "hvac",
+      "name": "Heating & Climate Control",
+      "icon": "🌡️",
+      "status": "Selected",
+      "progress_pct": 65,
+      "selected_spec": "Modern Flat Radiator with Hydraulic Balancing",
+      "alternatives": "Standard radiator vs Low-temperature radiant system",
+      "rationale": "Hydraulic balancing optimizes flow temperatures and qualifies for heating grants.",
+      "subsidy_eligible": true,
+      "inquiry_prompt": "Is hydraulic balancing (Hydraulischer Abgleich) mandatory to receive KfW/BAFA subsidies?"
+    }
+  ],
+  "living_parameters": [
+    {
+      "param": "Room Scope",
+      "value": "Baby's Room",
+      "confirmed": true
+    },
+    {
+      "param": "Effective Floor Area",
+      "value": "Pending Survey",
+      "confirmed": false
+    },
+    {
+      "param": "Flooring Specification",
+      "value": "Evaluating Wood Flooring",
+      "confirmed": false
+    },
+    {
+      "param": "Wall & Ceiling Surface Coating",
+      "value": "Mineral Silicate Breathable Paint",
+      "confirmed": false
+    },
+    {
+      "param": "Thermal Envelope & Windows",
+      "value": "Double-Glazed Thermal Units with Cellular Shading",
+      "confirmed": false
+    },
+    {
+      "param": "Statutory Compliance Scope",
+      "value": "German DIN & GEG Standards",
+      "confirmed": true
+    }
+  ],
+  "milestones": [
+    {
+      "stage_title": "Project Initiated & Scope Defined",
+      "timestamp": "2026-11-22T01:50:34.212810+00:00",
+      "summary": "Scope intent articulated: Space for playing area",
+      "icon": "🚀",
+      "status": "Completed"
+    },
+    {
+      "stage_title": "Consultation Dialogue (2 Turns)",
+      "timestamp": "2026-11-22T01:50:34.212810+00:00",
+      "summary": "Technical consultation exchanges recorded and synchronized in Amazon S3.",
+      "icon": "💬",
+      "status": "In Progress"
+    }
+  ],
+  "latest_updates": [
+    "Consultation active (2 turns archived in Amazon S3).",
+    "Federal BEG EM subsidy framework identified (up to 15-20% grant eligible)."
+  ],
+  "interactive_prompts": [
+    {
+      "label": "BEG EM & Tax Subsidy Framework",
+      "prompt": "What federal funding grants (BEG EM or § 35c EStG) apply to this modernization measure?"
+    },
+    {
+      "label": "Subfloor Acoustic Decoupling",
+      "prompt": "What are the structural subfloor requirements and residual moisture limits (DIN 18560 / DIN 4109) for this room?"
+    },
+    {
+      "label": "Low-Emission Coating Standards",
+      "prompt": "Which certified low-VOC mineral paints complying with the German Blauer Engel standard are recommended for indoor air quality?"
+    },
+    {
+      "label": "Geometric Survey & Digital Twin Protocol",
+      "prompt": "What exact dimensions and surface details are required to finalize this room's digital twin?"
+    }
+  ],
+  "story_chapters": [],
+  "analyzed_data_hash": "c5a2d297ed9b8d3341f710c83bb9f094",
+  "agent_metadata": {
+    "agent_name": "Summarizer",
+    "model": "gemini-3-flash-preview",
+    "analyzed_at": "2026-11-22T01:50:34.213515+00:00",
+    "sources_analyzed": [
+      "chat_history.json",
+      "questionnaire_answers.json",
+      "project_info.json"
+    ]
+  }
+}

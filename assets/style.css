@@ -1,0 +1,759 @@
+/* ==========================================================================
+   RenovAIte Germany — Modern Architectural Design System
+   Sleek Slate Navy & Warm Alabaster Aesthetics with Glassmorphic Elements.
+   Designed for residential renovation digital twins, engineering compliance & AI consultation.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+/* --------------------------------------------------------------------------
+   1. Global Canvas & Typography
+   -------------------------------------------------------------------------- */
+html, body, [class*="css"], .stApp {
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    color: #1E293B !important;
+    background-color: #F8FAFC !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    text-rendering: optimizeLegibility !important;
+}
+
+/* Hide default Streamlit branding clutter & polish header */
+#MainMenu { visibility: hidden; }
+footer { visibility: hidden; }
+header[data-testid="stHeader"] {
+    background-color: rgba(248, 250, 252, 0.85) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.6) !important;
+}
+header::before {
+    display: none !important;
+}
+
+/* Polished thin scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+.block-container {
+    padding-top: 2rem !important;
+    padding-bottom: 3.5rem !important;
+    max-width: 1440px !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Streamlit Sidebar & Navigation
+   -------------------------------------------------------------------------- */
+[data-testid="stSidebar"] {
+    background-color: #FFFFFF !important;
+    border-right: 1px solid #E2E8F0 !important;
+    box-shadow: 1px 0 3px rgba(15, 23, 42, 0.02) !important;
+}
+[data-testid="stSidebar"] > div:first-child {
+    padding-top: 1.25rem !important;
+    padding-left: 1.1rem !important;
+    padding-right: 1.1rem !important;
+}
+
+/* Streamlit Native Sidebar Navigation Bar */
+[data-testid="stSidebarNav"] {
+    padding-bottom: 1rem !important;
+    margin-bottom: 1rem !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+}
+[data-testid="stSidebarNav"] [data-testid="stSidebarNavSeparator"] {
+    display: none !important;
+}
+
+/* Section Header (PROJECT #1) */
+[data-testid="stSidebarNav"] > div:first-child,
+[data-testid="stSidebarNav"] > span:first-child,
+[data-testid="stSidebarNav"] > ul > div:first-child {
+    font-size: 0.76rem !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.8px !important;
+    color: #64748B !important;
+    padding: 4px 8px 8px 8px !important;
+}
+[data-testid="stSidebarNav"] ul {
+    gap: 6px !important;
+}
+[data-testid="stSidebarNavLink"] {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 10px 14px !important;
+    color: #475569 !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+[data-testid="stSidebarNavLink"]:hover {
+    background-color: #F1F5F9 !important;
+    color: #1E3A5F !important;
+    transform: translateX(2px) !important;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"],
+[data-testid="stSidebarNavLink"].active {
+    background: linear-gradient(135deg, #1E3A5F 0%, #25466F 100%) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.22) !important;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"] span,
+[data-testid="stSidebarNavLink"].active span {
+    color: #FFFFFF !important;
+}
+[data-testid="stTooltipIcon"],
+.stTooltipIcon {
+    display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Elevated Hero Banners & Cards
+   -------------------------------------------------------------------------- */
+.renovaite-hero {
+    background: linear-gradient(135deg, #1E3A5F 0%, #244872 50%, #2B547E 100%);
+    color: #FFFFFF;
+    padding: 1.8rem 2.2rem;
+    border-radius: 16px;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 8px 24px rgba(30, 58, 95, 0.16), 0 2px 6px rgba(30, 58, 95, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+}
+.renovaite-hero::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+}
+.renovaite-hero h1,
+.renovaite-hero h2 {
+    color: #FFFFFF !important;
+    font-size: 1.85rem;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.025em;
+}
+.renovaite-hero p {
+    color: #CBD5E1;
+    margin: 0.45rem 0 0 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 680px;
+}
+.renovaite-badge {
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(8px);
+    padding: 0.45rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* Section Containers & Border Wrappers */
+div[data-testid="stVerticalBlockBorderWrapper"] > div {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"] > div:hover {
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. High-End Button Design
+   -------------------------------------------------------------------------- */
+button[kind="primary"],
+div[data-testid="stHorizontalBlock"] button[kind="primary"],
+div[data-testid="stForm"] button[kind="primary"] {
+    background: linear-gradient(135deg, #1E3A5F 0%, #2A486E 100%) !important;
+    border: 1px solid #1E3A5F !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+    padding: 10px 18px !important;
+    letter-spacing: 0.2px !important;
+    box-shadow: 0 2px 6px rgba(30, 58, 95, 0.22), 0 1px 2px rgba(30, 58, 95, 0.12) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+button[kind="primary"]:hover,
+div[data-testid="stHorizontalBlock"] button[kind="primary"]:hover,
+div[data-testid="stForm"] button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #172E4C 0%, #1E3A5F 100%) !important;
+    border-color: #172E4C !important;
+    box-shadow: 0 6px 16px rgba(30, 58, 95, 0.32) !important;
+    transform: translateY(-1px) !important;
+}
+button[kind="primary"]:active,
+div[data-testid="stHorizontalBlock"] button[kind="primary"]:active {
+    transform: translateY(0px) !important;
+    box-shadow: 0 2px 4px rgba(30, 58, 95, 0.2) !important;
+}
+
+button[kind="secondary"],
+div[data-testid="stHorizontalBlock"] button[kind="secondary"],
+div[data-testid="stForm"] button[kind="secondary"] {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #CBD5E1 !important;
+    color: #334155 !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    font-size: 0.92rem !important;
+    padding: 10px 16px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+button[kind="secondary"]:hover,
+div[data-testid="stHorizontalBlock"] button[kind="secondary"]:hover,
+div[data-testid="stForm"] button[kind="secondary"]:hover {
+    border-color: #1E3A5F !important;
+    color: #1E3A5F !important;
+    background-color: #F8FAFC !important;
+    box-shadow: 0 3px 8px rgba(30, 58, 95, 0.08) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Form Inputs, Textareas & Selectboxes
+   -------------------------------------------------------------------------- */
+div[data-testid="stTextInput"] div[data-baseweb="input"],
+div[data-testid="stTextArea"] div[data-baseweb="textarea"],
+div[data-testid="stSelectbox"] div[data-baseweb="select"],
+div[data-testid="stNumberInput"] div[data-baseweb="input"],
+div[data-testid="stMultiSelect"] div[data-baseweb="select"] {
+    border-radius: 10px !important;
+    border: 1.5px solid #CBD5E1 !important;
+    background-color: #FFFFFF !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    transition: all 0.2s ease !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:hover,
+div[data-testid="stTextArea"] div[data-baseweb="textarea"]:hover,
+div[data-testid="stSelectbox"] div[data-baseweb="select"]:hover,
+div[data-testid="stNumberInput"] div[data-baseweb="input"]:hover {
+    border-color: #94A3B8 !important;
+}
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+div[data-testid="stTextArea"] div[data-baseweb="textarea"]:focus-within,
+div[data-testid="stSelectbox"] div[data-baseweb="select"]:focus-within,
+div[data-testid="stNumberInput"] div[data-baseweb="input"]:focus-within {
+    border-color: #1E3A5F !important;
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.14) !important;
+}
+
+div[data-baseweb="input"] input,
+div[data-baseweb="textarea"] textarea {
+    color: #1E293B !important;
+    font-size: 0.96rem !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+}
+div[data-testid="stWidgetLabel"] label,
+div[data-testid="stWidgetLabel"] p,
+div[data-testid="stForm"] label {
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    color: #1E293B !important;
+    margin-bottom: 6px !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Legal Classification Pills (L1 / L2 / L3)
+   -------------------------------------------------------------------------- */
+.badge-l1 {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #E0F2FE;
+    color: #0369A1;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    border: 1px solid #BAE6FD;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(3, 105, 161, 0.08);
+}
+.badge-l2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FEF3C7;
+    color: #B45309;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    border: 1px solid #FDE68A;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(180, 83, 9, 0.08);
+}
+.badge-l3 {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FEE2E2;
+    color: #B91C1C;
+    padding: 4px 12px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    border: 1px solid #FECACA;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(185, 28, 28, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   7. Modern Chat Assistant Bubbles & Floating Input
+   -------------------------------------------------------------------------- */
+div[data-testid="stChatMessage"] {
+    border-radius: 14px !important;
+    padding: 16px 20px !important;
+    margin-bottom: 14px !important;
+    border: 1px solid #E2E8F0 !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Assistant message: pristine architectural white card */
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarAssistant"]) {
+    background-color: #FFFFFF !important;
+    border-color: #E2E8F0 !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+/* User message: clean subtle cool-blue card */
+div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+    background: linear-gradient(135deg, #F0F7FF 0%, #EBF4FF 100%) !important;
+    border-color: #BFDBFE !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.05) !important;
+}
+
+/* Floating Clean Chat Input Container */
+div[data-testid="stChatInput"] {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+div[data-testid="stChatInput"] > div {
+    border-radius: 16px !important;
+    border: 1.5px solid #CBD5E1 !important;
+    background-color: #FFFFFF !important;
+    padding: 4px 10px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+div[data-testid="stChatInput"] > div:hover {
+    border-color: #94A3B8 !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+div[data-testid="stChatInput"] > div:focus-within {
+    border-color: #1E3A5F !important;
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.16), 0 6px 20px rgba(30, 58, 95, 0.08) !important;
+}
+
+div[data-testid="stChatInput"] textarea {
+    font-size: 0.98rem !important;
+    min-height: 48px !important;
+    padding: 10px 14px !important;
+    line-height: 1.5 !important;
+    color: #1E293B !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    resize: none !important;
+}
+
+div[data-testid="stChatInput"] button {
+    align-self: center !important;
+    margin-right: 4px !important;
+    padding: 8px !important;
+    color: #1E3A5F !important;
+    border-radius: 10px !important;
+    border: none !important;
+    background: transparent !important;
+    transition: all 0.15s ease !important;
+}
+div[data-testid="stChatInput"] button:hover {
+    background-color: #F1F5F9 !important;
+    color: #172E4C !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Segmented Controls, Pills & Tabs
+   -------------------------------------------------------------------------- */
+div[data-testid="stSegmentedControl"],
+div[data-testid="stPills"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 9999px !important;
+    padding: 4px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+}
+
+div[data-testid="stSegmentedControl"] button,
+div[data-testid="stPills"] button {
+    border-radius: 9999px !important;
+    border: none !important;
+    font-weight: 600 !important;
+    font-size: 0.86rem !important;
+    padding: 6px 16px !important;
+    color: #475569 !important;
+    transition: all 0.15s ease !important;
+}
+div[data-testid="stSegmentedControl"] button[aria-selected="true"],
+div[data-testid="stPills"] button[aria-selected="true"] {
+    background: linear-gradient(135deg, #1E3A5F 0%, #2A486E 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(30, 58, 95, 0.2) !important;
+}
+
+/* Streamlit Tabs */
+div[data-testid="stTabs"] [data-baseweb="tab-list"] {
+    gap: 8px !important;
+    background-color: transparent !important;
+    border-bottom: 1.5px solid #E2E8F0 !important;
+    padding-bottom: 4px !important;
+}
+div[data-testid="stTabs"] [data-baseweb="tab"] {
+    font-weight: 600 !important;
+    font-size: 0.92rem !important;
+    color: #64748B !important;
+    border-radius: 8px 8px 0 0 !important;
+    padding: 8px 16px !important;
+    transition: all 0.15s ease !important;
+}
+div[data-testid="stTabs"] [data-baseweb="tab"]:hover {
+    color: #1E3A5F !important;
+    background-color: #F8FAFC !important;
+}
+div[data-testid="stTabs"] [aria-selected="true"] {
+    color: #1E3A5F !important;
+    font-weight: 700 !important;
+    border-bottom: 2.5px solid #1E3A5F !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. Executive KPI Cards & Dashboard Components
+   -------------------------------------------------------------------------- */
+.dash-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dash-kpi-card:hover {
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+    transform: translateY(-2px);
+    border-color: #CBD5E1;
+}
+.dash-kpi-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #64748B;
+    margin-bottom: 4px;
+}
+.dash-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #1E3A5F;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+.dash-kpi-subtitle {
+    font-size: 0.80rem;
+    color: #475569;
+    font-weight: 600;
+}
+
+.dash-phase-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    height: 100%;
+    transition: all 0.2s ease;
+}
+.dash-phase-card:hover {
+    border-color: #1E3A5F;
+    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.08);
+}
+.dash-phase-num {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #1E3A5F;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+.dash-phase-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 3px 0 6px 0;
+    line-height: 1.35;
+}
+.dash-phase-desc {
+    font-size: 0.74rem;
+    color: #64748B;
+    line-height: 1.45;
+    margin-top: 6px;
+}
+
+/* Metric Widgets */
+div[data-testid="stMetric"] {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    transition: all 0.2s ease !important;
+}
+div[data-testid="stMetric"]:hover {
+    border-color: #CBD5E1 !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+div[data-testid="stMetricLabel"] {
+    font-size: 0.74rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.6px !important;
+    color: #64748B !important;
+}
+div[data-testid="stMetricValue"] {
+    font-size: 1.55rem !important;
+    font-weight: 800 !important;
+    color: #1E3A5F !important;
+    letter-spacing: -0.02em !important;
+}
+
+/* Clean Progress Bars */
+div[data-testid="stProgress"] > div > div > div > div {
+    background: linear-gradient(90deg, #1E3A5F 0%, #3B82F6 100%) !important;
+    border-radius: 9999px !important;
+}
+div[data-testid="stProgress"] > div > div > div {
+    background-color: #E2E8F0 !important;
+    border-radius: 9999px !important;
+    height: 7px !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. Clean Alerts & Callout Boxes
+   -------------------------------------------------------------------------- */
+div[data-testid="stAlert"] {
+    border-radius: 12px !important;
+    border: 1px solid transparent !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03) !important;
+    padding: 12px 18px !important;
+}
+div[data-testid="stAlert"] div[role="alert"] {
+    font-size: 0.88rem !important;
+    line-height: 1.5 !important;
+}
+
+/* --------------------------------------------------------------------------
+   11. Popover & File Uploader Modernization
+   -------------------------------------------------------------------------- */
+div[data-testid="stPopover"] button {
+    border-radius: 10px !important;
+    border: 1.5px solid #CBD5E1 !important;
+    background-color: #FFFFFF !important;
+    color: #1E3A5F !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+div[data-testid="stPopover"] button:hover {
+    border-color: #1E3A5F !important;
+    background-color: #F8FAFC !important;
+    box-shadow: 0 4px 10px rgba(30, 58, 95, 0.1) !important;
+    transform: translateY(-1px) !important;
+}
+
+div[data-testid="stFileUploader"] {
+    border-radius: 12px !important;
+}
+div[data-testid="stFileUploader"] section {
+    border-radius: 10px !important;
+    border: 1.5px dashed #CBD5E1 !important;
+    background-color: #FAFAFA !important;
+    transition: all 0.2s ease !important;
+    padding: 16px !important;
+}
+div[data-testid="stFileUploader"] section:hover {
+    border-color: #1E3A5F !important;
+    background-color: #F0F7FF !important;
+}
+
+/* --------------------------------------------------------------------------
+   12. Architectural Project Cards & Micro-Badges
+   -------------------------------------------------------------------------- */
+.proj-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #1E3A5F;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.proj-card:hover {
+    box-shadow: 0 8px 24px rgba(30, 58, 95, 0.09), 0 2px 6px rgba(30, 58, 95, 0.04);
+    transform: translateY(-2px);
+    border-color: #CBD5E1;
+    border-left-color: #2563EB;
+}
+
+.proj-icon-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+    border: 1px solid #BFDBFE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.08);
+}
+
+.proj-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+.badge-pill-navy {
+    background: #1E3A5F;
+    color: #FFFFFF;
+}
+.badge-pill-cyan {
+    background: #E0F2FE;
+    color: #0369A1;
+    border: 1px solid #BAE6FD;
+}
+.badge-pill-green {
+    background: #DCFCE7;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
+}
+.badge-pill-purple {
+    background: #F3E8FF;
+    color: #7E22CE;
+    border: 1px solid #E9D5FF;
+}
+
+/* --------------------------------------------------------------------------
+   13. Design Inspiration Swatches (DreamTwin)
+   -------------------------------------------------------------------------- */
+.inspiration-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 12px 0 18px 0;
+}
+.inspiration-card {
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.inspiration-card:hover {
+    border-color: #1E3A5F;
+    box-shadow: 0 4px 14px rgba(30, 58, 95, 0.08);
+    transform: translateY(-2px);
+}
+.inspiration-swatches {
+    display: flex;
+    gap: 6px;
+    margin: 8px 0;
+}
+.swatch-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   14. Modern Data Tables & BoQ Lists
+   -------------------------------------------------------------------------- */
+.renovaite-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    overflow: hidden;
+    margin: 12px 0;
+}
+.renovaite-table th {
+    background-color: #F8FAFC;
+    color: #1E3A5F;
+    font-weight: 700;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 14px;
+    border-bottom: 1.5px solid #CBD5E1;
+    text-align: left;
+}
+.renovaite-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #F1F5F9;
+    font-size: 0.88rem;
+    color: #334155;
+}
+.renovaite-table tr:last-child td {
+    border-bottom: none;
+}
+.renovaite-table tr:hover td {
+    background-color: #F8FAFC;
+}

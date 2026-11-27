@@ -1,0 +1,27 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite databases
+data/*.db
+data/*.sqlite3
+
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+secrets.toml
+.venv
+env/
+venv/
+ENV/
+
+# Local Storage Staging
+data/storage_staging/
+
+# VS Code / IDE
+.vscode/*
+!.vscode/launch.json
+

@@ -1,0 +1,272 @@
+{
+  "project_name": "Grandfather's Room",
+  "project_number": 1,
+  "client_name": "Nikhil",
+  "last_updated": "2026-11-22T00:56:39.993796+00:00",
+  "stage": "Preliminary Advisory",
+  "progress_pct": 55,
+  "status_pill": "Active Advisory",
+  "narrative_headline": "Preliminary Advisory in progress for Grandfather's Room.",
+  "pipeline_phases": [
+    {
+      "phase_number": 1,
+      "name": "Scope & Needs Definition",
+      "status": "Completed",
+      "progress_pct": 100,
+      "description": "Target vision articulated: abc...",
+      "icon": "📋"
+    },
+    {
+      "phase_number": 2,
+      "name": "Site Baseline & Survey",
+      "status": "In Progress",
+      "progress_pct": 50,
+      "description": "Geometric dimensions, existing subfloor, and wall substrates under assessment.",
+      "icon": "📐"
+    },
+    {
+      "phase_number": 3,
+      "name": "Trade Specifications",
+      "status": "Detailed Specification",
+      "progress_pct": 76,
+      "description": "Evaluating flooring, breathable coatings, acoustics, and window upgrades.",
+      "icon": "🔨"
+    },
+    {
+      "phase_number": 4,
+      "name": "Building Physics & Subsidies",
+      "status": "Advisory Assessment",
+      "progress_pct": 35,
+      "description": "Mapping GEG thermal standards and BEG EM (BAFA/KfW) subsidy frameworks.",
+      "icon": "⚖️"
+    },
+    {
+      "phase_number": 5,
+      "name": "Execution Planning",
+      "status": "Queued",
+      "progress_pct": 0,
+      "description": "Trade sequencing, contractor tendering, and statutory quiet hours (Ruhezeiten).",
+      "icon": "📑"
+    }
+  ],
+  "trades_matrix": [
+    {
+      "trade_key": "flooring",
+      "name": "Flooring & Subfloor",
+      "icon": "🪵",
+      "status": "Selected",
+      "progress_pct": 90,
+      "selected_spec": "Engineered Oak Parquet (Floating / Acoustically Decoupled)",
+      "alternatives": "Engineered Oak Parquet, Natural Linoleum, Laminate",
+      "rationale": "Durable natural hardwood surface with footfall sound insulation compliant with DIN 4109.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "Provide a comparative analysis of engineered oak parquet versus natural linoleum for durability, underfloor heating, and footfall acoustics."
+    },
+    {
+      "trade_key": "walls",
+      "name": "Wall & Ceiling Surface Coatings",
+      "icon": "🎨",
+      "status": "Selected",
+      "progress_pct": 95,
+      "selected_spec": "Mineral Silicate Breathable Paint (Blauer Engel)",
+      "alternatives": "Standard Synthetic Dispersion Paint",
+      "rationale": "Vapor-permeable silicate coating prevents mold growth and conforms to eco-standards.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "What surface preparation and breathable primers are required before applying mineral silicate paint on existing interior walls?"
+    },
+    {
+      "trade_key": "windows",
+      "name": "Thermal Envelope & Windows",
+      "icon": "🪟",
+      "status": "Under Evaluation",
+      "progress_pct": 40,
+      "selected_spec": "Triple-Glazed Thermal Units (Uw <= 0.95 W/m²K)",
+      "alternatives": "Double-glazing gasket restoration vs Full frame replacement",
+      "rationale": "High-efficiency thermal units qualify for 15% to 20% federal BEG EM subsidy grants.",
+      "subsidy_eligible": true,
+      "inquiry_prompt": "What are the exact thermal transmittance (Uw-value) requirements to qualify for federal BEG EM window subsidies?"
+    },
+    {
+      "trade_key": "hvac",
+      "name": "Heating & Indoor Climate",
+      "icon": "🌡️",
+      "status": "Selected",
+      "progress_pct": 80,
+      "selected_spec": "Low-Profile Underfloor Heating System",
+      "alternatives": "Milled Underfloor Heating, Low-Temperature Flat Radiators",
+      "rationale": "Hydraulic balancing optimizes thermal efficiency and satisfies federal subsidy guidelines.",
+      "subsidy_eligible": true,
+      "inquiry_prompt": "Is hydraulic balancing (Hydraulischer Abgleich) mandatory to receive KfW/BAFA subsidies for heating modernization?"
+    },
+    {
+      "trade_key": "electrical",
+      "name": "Electrical & Smart Lighting",
+      "icon": "💡",
+      "status": "Selected",
+      "progress_pct": 75,
+      "selected_spec": "DIN 18015 Planning with Indirect LED Lighting",
+      "alternatives": "Smart DALI Dimming, Standard Residential Wiring",
+      "rationale": "Standard-compliant socket distribution with warm, glare-free circadian lighting.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "What are the recommended socket placements and safety standards for this room according to DIN 18015?"
+    }
+  ],
+  "milestones": [
+    {
+      "stage_title": "Project Initiated & Scope Defined",
+      "timestamp": "2026-11-22T00:56:39.992828+00:00",
+      "summary": "Renovation idea articulated: abc",
+      "icon": "🚀",
+      "status": "Completed"
+    },
+    {
+      "stage_title": "Digital Twin Baseline Initialized",
+      "timestamp": "2026-11-22T00:56:39.992828+00:00",
+      "summary": "Boundary conditions, DIN norms, and technical survey protocol established.",
+      "icon": "📐",
+      "status": "Completed"
+    },
+    {
+      "stage_title": "Consultation Progress (1 Turn)",
+      "timestamp": "2026-11-22T00:56:39.992828+00:00",
+      "summary": "Technical dialogue active. Dialogue history and specifications archived in Amazon S3.",
+      "icon": "💬",
+      "status": "In Progress"
+    },
+    {
+      "stage_title": "Trade Specifications Finalized",
+      "timestamp": "2026-11-22T00:56:39.992828+00:00",
+      "summary": "Selected options for: Flooring & Subfloor, Wall & Ceiling Surface Coatings, Heating & Indoor Climate, Electrical & Smart Lighting.",
+      "icon": "🔨",
+      "status": "Verified"
+    }
+  ],
+  "story_chapters": [
+    {
+      "id": "vision",
+      "icon": "📋",
+      "title": "Section 1: Project Scope & Objectives",
+      "subtitle": "Target State Specification (Dream Twin)",
+      "content": "The primary scope for Nikhil comprises grandfather's room. abc",
+      "key_takeaways": [
+        "Optimization of spatial comfort, thermal efficiency, and indoor environmental quality",
+        "Selection of durable, sustainable, and certified building materials",
+        "Strict alignment with German DIN standards and building regulations"
+      ],
+      "status": "In Progress"
+    },
+    {
+      "id": "baseline",
+      "icon": "📐",
+      "title": "Section 2: Existing Site Baseline & Geometry",
+      "subtitle": "Measured Baseline (Now Twin)",
+      "content": "Baseline room measurements, surface conditions, and structural substrates are under survey.",
+      "key_takeaways": [
+        "Surface dimensions: Pending geometric confirmation",
+        "Subfloor substrate & wall condition: Baseline assessment underway",
+        "Thermal transmittance & ventilation: Technical inspection recommended"
+      ],
+      "status": "Gathering Data"
+    },
+    {
+      "id": "decisions",
+      "icon": "🔨",
+      "title": "Section 3: Trade Decisions & Material Specifications",
+      "subtitle": "Evaluated Specifications & Selected Options",
+      "decisions_list": [
+        {
+          "topic": "Flooring & Subfloor",
+          "selected_or_favored": "Engineered Oak Parquet (Floating / Acoustically Decoupled)",
+          "alternatives_considered": "Engineered Oak Parquet, Natural Linoleum, Laminate",
+          "rationale": "Durable natural hardwood surface with footfall sound insulation compliant with DIN 4109.",
+          "status": "Selected"
+        },
+        {
+          "topic": "Wall & Ceiling Surface Coatings",
+          "selected_or_favored": "Mineral Silicate Breathable Paint (Blauer Engel)",
+          "alternatives_considered": "Standard Synthetic Dispersion Paint",
+          "rationale": "Vapor-permeable silicate coating prevents mold growth and conforms to eco-standards.",
+          "status": "Selected"
+        },
+        {
+          "topic": "Thermal Envelope & Windows",
+          "selected_or_favored": "Triple-Glazed Thermal Units (Uw <= 0.95 W/m²K)",
+          "alternatives_considered": "Double-glazing gasket restoration vs Full frame replacement",
+          "rationale": "High-efficiency thermal units qualify for 15% to 20% federal BEG EM subsidy grants.",
+          "status": "Under Evaluation"
+        },
+        {
+          "topic": "Heating & Indoor Climate",
+          "selected_or_favored": "Low-Profile Underfloor Heating System",
+          "alternatives_considered": "Milled Underfloor Heating, Low-Temperature Flat Radiators",
+          "rationale": "Hydraulic balancing optimizes thermal efficiency and satisfies federal subsidy guidelines.",
+          "status": "Selected"
+        },
+        {
+          "topic": "Electrical & Smart Lighting",
+          "selected_or_favored": "DIN 18015 Planning with Indirect LED Lighting",
+          "alternatives_considered": "Smart DALI Dimming, Standard Residential Wiring",
+          "rationale": "Standard-compliant socket distribution with warm, glare-free circadian lighting.",
+          "status": "Selected"
+        }
+      ]
+    },
+    {
+      "id": "standards",
+      "icon": "⚖️",
+      "title": "Section 4: Regulatory Compliance & Financial Subsidies",
+      "subtitle": "GEG Standards & BEG EM Funding Framework",
+      "key_takeaways": [
+        "GEG (Gebäudeenergiegesetz) compliance enforced for exterior building envelope components",
+        "BEG EM subsidy eligibility: 15% to 20% federal grant potential for eligible envelope improvements",
+        "Execution planning adheres strictly to statutory quiet hours (Ruhezeiten)"
+      ],
+      "status": "Advisory Assessment"
+    }
+  ],
+  "living_parameters": [
+    {
+      "param": "Effective Floor Area",
+      "value": "Pending Survey",
+      "confirmed": false
+    },
+    {
+      "param": "Flooring Material Specification",
+      "value": "Engineered Oak Parquet (Floating / Acoustically Decoupled)",
+      "confirmed": true
+    },
+    {
+      "param": "Wall & Ceiling Surface Coating",
+      "value": "Mineral Silicate Breathable Paint (Blauer Engel)",
+      "confirmed": true
+    },
+    {
+      "param": "Thermal Envelope & Radiator System",
+      "value": "Triple-Glazed Thermal Units (Uw <= 0.95 W/m²K)",
+      "confirmed": false
+    },
+    {
+      "param": "Statutory Compliance Scope",
+      "value": "GEG & DIN Residential Norms",
+      "confirmed": true
+    }
+  ],
+  "interactive_prompts": [
+    {
+      "label": "Flooring Specification Analysis",
+      "prompt": "What are the technical and lifecycle differences between engineered oak parquet and natural linoleum for this room?"
+    },
+    {
+      "label": "BEG EM & Tax Subsidy Framework",
+      "prompt": "What federal subsidy grants (BAFA/KfW) or § 35c EStG tax deductions apply to this modernization measure?"
+    },
+    {
+      "label": "Low-Emission Coating Standards",
+      "prompt": "Which certified low-VOC mineral paints complying with the German Blauer Engel standard are recommended?"
+    },
+    {
+      "label": "Geometric Survey & Measurement Protocol",
+      "prompt": "What exact dimensions and surface details are required to finalize this room's digital twin?"
+    }
+  ]
+}

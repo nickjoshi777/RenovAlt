@@ -159,6 +159,11 @@ def render_chat_view():
             project=project,
         )
 
+    def _page_before_after():
+        st.session_state.project_workspace_tab = "before_after"
+        from views.before_after_view import render_before_after_view
+        render_before_after_view(user=user, project=project)
+
     page_chat = st.Page(
         _page_chat,
         title="Chat Assistant",
@@ -180,6 +185,13 @@ def render_chat_view():
         url_path="data-collection",
         default=(current_nav_tab == "data_collection"),
     )
+    page_before_after = st.Page(
+        _page_before_after,
+        title="Before and After",
+        icon=":material/compare:",
+        url_path="before-after",
+        default=(current_nav_tab == "before_after"),
+    )
 
     # Check if an interactive summary card triggered a pending prompt
     pending_prompt = st.session_state.pop("pending_prompt", None)
@@ -199,7 +211,7 @@ def render_chat_view():
     # Streamlit Navigation Bar Configuration with Project Number on top
     pg = st.navigation(
         {
-            f"PROJECT #{project_number}": [page_chat, page_summary, page_data],
+            f"PROJECT #{project_number}": [page_chat, page_summary, page_data, page_before_after],
         },
         position="sidebar",
     )
@@ -235,10 +247,12 @@ def render_chat_view():
     st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
     header_col_title, header_col_back = st.columns([0.76, 0.24], vertical_alignment="center")
 
-    tab_badge_label = (
-        "💬 Chat Assistant" if current_nav_tab == "chat"
-        else ("📋 Project Summary" if current_nav_tab == "summary" else "📁 Data Collection")
-    )
+    tab_badge_label = {
+        "chat": "💬 Chat Assistant",
+        "summary": "📋 Project Summary",
+        "data_collection": "📁 Data Collection",
+        "before_after": "🖼️ Before and After",
+    }.get(current_nav_tab, "📁 Data Collection")
 
     with header_col_title:
         st.markdown(

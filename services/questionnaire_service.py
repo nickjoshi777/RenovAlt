@@ -35,6 +35,8 @@ from services.s3_storage_service import (
 from services.gemini_service import get_gemini_api_key, DEFAULT_MODEL, _generate_via_rest
 
 
+_S3_ANSWERS_CHECKED: set = set()
+
 # Cap on room-specific AI questions shown per form, to keep the forms short.
 MAX_AI_QUESTIONS = {"now_twin": 1, "dream_twin": 2}
 
@@ -446,8 +448,9 @@ def load_questionnaire_answers(
         except Exception as err:
             print(f"[QUESTIONNAIRE] Error reading local answers: {err}")
 
-    # 2. AWS S3 read
-    if sync_from_s3:
+    # 2. AWS S3 read (a missing file is looked up in S3 only once per server run)
+    if sync_from_s3 and ans_path not in _S3_ANSWERS_CHECKED:
+        _S3_ANSWERS_CHECKED.add(ans_path)
         try:
             s3_answers = fetch_questionnaire_answers_from_s3(user_email, project_number, project_name)
             if s3_answers and isinstance(s3_answers, dict):

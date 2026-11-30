@@ -8,6 +8,7 @@ Supports quick renovation suggestions and direct AI chat consulting.
 import hashlib
 import html
 import os
+from concurrent.futures import ThreadPoolExecutor
 import re
 from typing import Dict, List, Optional
 import streamlit as st
@@ -575,6 +576,28 @@ def _render_chat_assistant_body(
         st.rerun()
 
 
+# Background project-summary updates (one worker: updates for a project stay in order).
+_SUMMARY_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="summary")
+_SUMMARY_RESULTS: Dict[str, Dict] = {}
+
+
+def _queue_summary_update(project_id: str, messages: List[Dict], user_email: str, project_number: int,
+                          project_name: str, project_desc: str, user_name: str, current_summary):
+    def _job():
+        try:
+            from services.summary_service import save_project_summary, synthesize_summary_with_ai
+            base = _SUMMARY_RESULTS.get(project_id) or current_summary
+            updated = synthesize_summary_with_ai(
+                messages=messages, project_name=project_name, project_number=project_number,
+                project_desc=project_desc, user_name=user_name, current_summary=base,
+            )
+            save_project_summary(user_email, project_number, project_name, updated)
+            _SUMMARY_RESULTS[project_id] = updated
+        except Exception as err:
+            print(f"[SUMMARY] Background summary update failed: {err}")
+    _SUMMARY_WORKER.submit(_job)
+
+
 def _process_user_message(
     user_message: str,
     user_email: str,
@@ -602,7 +625,7 @@ def _process_user_message(
         project_number=project_number,
         project_name=project_name,
         project_id=project_id,
-        sync_from_s3=True,
+        sync_from_s3=False,  # synced when the project was opened
     )
     messages = latest_history if latest_history is not None else []
 
@@ -632,6 +655,9 @@ def _process_user_message(
 
     # 3. Retrieve latest project summary & dynamically enrich Digital Twin Context
     summary_key = f"summary_data_{project_id}"
+    finished = _SUMMARY_RESULTS.pop(project_id, None)
+    if finished:
+        st.session_state[summary_key] = finished
     curr_summary = st.session_state.get(summary_key)
     if curr_summary is None:
         curr_summary = load_project_summary(
@@ -780,20 +806,15 @@ def _process_user_message(
         description=project_desc,
     )
 
-    # 6. Continuously maintain and update executive project summary & specifications
-    try:
-        from services.summary_service import synthesize_summary_with_ai, save_project_summary
-        summary_key = f"summary_data_{project_id}"
-        curr_summary = st.session_state.get(summary_key)
-        updated_summary = synthesize_summary_with_ai(
-            messages=messages,
-            project_name=project_name,
-            project_number=project_number,
-            project_desc=project_desc,
-            user_name=user_name,
-            current_summary=curr_summary,
-        )
-        save_project_summary(user_email, project_number, project_name, updated_summary)
-        st.session_state[summary_key] = updated_summary
-    except Exception as sum_err:
-        print(f"[SUMMARY] Real-time summary update notice: {sum_err}")
+    # 6. Update the project summary in the background (a second Gemini call).
+    #    The user doesn't wait for it; the next message picks up the result.
+    _queue_summary_update(
+        project_id=project_id,
+        messages=[dict(t) for t in messages],
+        user_email=user_email,
+        project_number=project_number,
+        project_name=project_name,
+        project_desc=project_desc,
+        user_name=user_name,
+        current_summary=st.session_state.get(f"summary_data_{project_id}"),
+    )

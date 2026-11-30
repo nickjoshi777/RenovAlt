@@ -22,7 +22,7 @@ import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
 from datetime import timezone
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from services.aws_config import get_aws_config
 
@@ -181,45 +181,79 @@ def _execute_sigv4_request(
 # S3 High-Level Operations (boto3 with SigV4 fallback)
 # ============================================================================
 
+# ----------------------------------------------------------------------------
+# Speed: one shared boto3 client, and S3 writes in the background.
+# Creating a boto3 session per request cost ~0.1-0.3 s, and every write made the
+# page wait ~0.5-0.7 s for the round trip to the bucket. Writes now go through a
+# single background worker (so writes to the same key stay in order) and the
+# page continues immediately. Local JSON files remain the source of truth.
+# ----------------------------------------------------------------------------
+import atexit
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+_CLIENT_LOCK = threading.Lock()
+_CLIENTS: Dict[Tuple[str, str, str], Any] = {}
+_WRITER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="s3-writer")
+atexit.register(lambda: _WRITER.shutdown(wait=True))
+
+
+def _credentials() -> Tuple[str, str, str]:
+    cfg = get_aws_config()
+    return (cfg.get("access_key_id") or "", cfg.get("secret_access_key") or "",
+            cfg.get("region") or "eu-north-1")
+
+
+def _boto_client(creds: Optional[Tuple[str, str, str]] = None):
+    """Shared boto3 S3 client per credential set, or None if boto3 isn't installed."""
+    access_key, secret_key, region = creds or _credentials()
+    if not access_key or not secret_key:
+        return None
+    key = (access_key, secret_key, region)
+    with _CLIENT_LOCK:
+        client = _CLIENTS.get(key)
+        if client is None:
+            try:
+                import boto3
+                from botocore.config import Config
+            except ImportError:
+                return None
+            client = boto3.Session(
+                aws_access_key_id=access_key, aws_secret_access_key=secret_key, region_name=region,
+            ).client("s3", config=Config(retries={"max_attempts": 2, "mode": "standard"},
+                                          connect_timeout=5, read_timeout=20, max_pool_connections=20))
+            _CLIENTS[key] = client
+        return client
+
+
+def _is_client_error(exc: Exception) -> bool:
+    return exc.__class__.__name__ in ("ClientError", "NoSuchKey") or hasattr(exc, "response")
+
+
 def list_s3_objects_under_prefix(bucket: str, prefix: str) -> List[str]:
     """Lists all S3 object keys under a given prefix."""
-    cfg = get_aws_config()
-    access_key = cfg["access_key_id"]
-    secret_key = cfg["secret_access_key"]
-    region = cfg["region"] or "eu-north-1"
+    client = _boto_client()
+    if client is not None:
+        try:
+            keys = []
+            for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+                keys.extend(obj["Key"] for obj in page.get("Contents", []))
+            return keys
+        except Exception as exc:
+            if _is_client_error(exc):
+                print(f"[WARN] S3 list failed for {prefix}: {exc}")
+                return []
 
-    # Attempt boto3 first
-    try:
-        import boto3
-        session = boto3.Session(
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            region_name=region,
-        )
-        s3 = session.client("s3")
-        paginator = s3.get_paginator("list_objects_v2")
-        keys = []
-        for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
-            for obj in page.get("Contents", []):
-                keys.append(obj["Key"])
-        return keys
-    except Exception:
-        pass
-
-    # SigV4 fallback
+    # SigV4 fallback (boto3 missing or network error)
+    access_key, secret_key, region = _credentials()
     status, body, _ = _execute_sigv4_request(
-        method="GET",
-        bucket=bucket,
-        region=region,
-        access_key=access_key,
-        secret_key=secret_key,
+        method="GET", bucket=bucket, region=region, access_key=access_key, secret_key=secret_key,
         query_params={"list-type": "2", "prefix": prefix},
     )
     if status == 200:
         keys = []
         try:
             root = ET.fromstring(body)
-            # S3 namespace
             ns = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
             for elem in root.findall(".//s3:Contents/s3:Key", ns):
                 if elem.text:
@@ -234,112 +268,85 @@ def list_s3_objects_under_prefix(bucket: str, prefix: str) -> List[str]:
     return []
 
 
-def put_s3_object(bucket: str, key: str, body_bytes: bytes, content_type: str) -> bool:
-    """Uploads or overwrites an object in S3."""
-    cfg = get_aws_config()
-    access_key = cfg["access_key_id"]
-    secret_key = cfg["secret_access_key"]
-    region = cfg["region"] or "eu-north-1"
+def put_s3_object(bucket: str, key: str, body_bytes: bytes, content_type: str,
+                  creds: Optional[Tuple[str, str, str]] = None) -> bool:
+    """Uploads or overwrites an object in S3 and waits for the result."""
+    creds = creds or _credentials()
+    client = _boto_client(creds)
+    if client is not None:
+        try:
+            client.put_object(Bucket=bucket, Key=key, Body=body_bytes, ContentType=content_type)
+            return True
+        except Exception as exc:
+            print(f"[WARN] boto3 put_object failed for {key}: {exc}. Attempting SigV4 fallback...")
 
-    # Try boto3
-    try:
-        import boto3
-        session = boto3.Session(
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            region_name=region,
-        )
-        s3 = session.client("s3")
-        s3.put_object(
-            Bucket=bucket,
-            Key=key,
-            Body=body_bytes,
-            ContentType=content_type,
-        )
-        return True
-    except Exception as exc:
-        print(f"[WARN] boto3 put_object failed for {key}: {exc}. Attempting SigV4 fallback...")
-
-    # SigV4 fallback
+    access_key, secret_key, region = creds
     status, _, _ = _execute_sigv4_request(
-        method="PUT",
-        bucket=bucket,
-        region=region,
-        access_key=access_key,
-        secret_key=secret_key,
-        key_path=key,
-        body=body_bytes,
-        content_type=content_type,
+        method="PUT", bucket=bucket, region=region, access_key=access_key, secret_key=secret_key,
+        key_path=key, body=body_bytes, content_type=content_type,
     )
     if status not in [200, 201, 204]:
         print(f"[ERROR] S3 PUT failed for {key} with status {status}")
     return status in [200, 201, 204]
 
 
-def get_s3_object(bucket: str, key: str) -> Optional[bytes]:
-    """Downloads an object from S3 as raw bytes."""
-    cfg = get_aws_config()
-    access_key = cfg.get("access_key_id")
-    secret_key = cfg.get("secret_access_key")
-    region = cfg.get("region") or "eu-north-1"
+def put_s3_object_background(bucket: str, key: str, body_bytes: bytes, content_type: str) -> bool:
+    """Queues an upload and returns immediately. Uploads run one at a time, in order."""
+    creds = _credentials()  # read config on the calling (Streamlit) thread
 
-    if not access_key or not secret_key:
-        return None
+    def _job():
+        try:
+            put_s3_object(bucket, key, body_bytes, content_type, creds=creds)
+        except Exception as exc:
+            print(f"[ERROR] Background S3 upload failed for {key}: {exc}")
+    _WRITER.submit(_job)
+    return True
 
-    # Try boto3
+
+def wait_for_background_uploads(timeout: float = 30.0) -> None:
+    """Blocks until queued uploads are done (used before reading back what was just written)."""
     try:
-        import boto3
-        session = boto3.Session(
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            region_name=region,
-        )
-        s3 = session.client("s3")
-        resp = s3.get_object(Bucket=bucket, Key=key)
-        return resp["Body"].read()
+        _WRITER.submit(lambda: None).result(timeout=timeout)
     except Exception:
         pass
 
-    # SigV4 fallback
+
+def get_s3_object(bucket: str, key: str) -> Optional[bytes]:
+    """Downloads an object from S3 as raw bytes, or None if it doesn't exist."""
+    access_key, secret_key, region = _credentials()
+    if not access_key or not secret_key:
+        return None
+
+    client = _boto_client()
+    if client is not None:
+        try:
+            return client.get_object(Bucket=bucket, Key=key)["Body"].read()
+        except Exception as exc:
+            if _is_client_error(exc):
+                return None  # missing object: no second round trip
+
     status, body, _ = _execute_sigv4_request(
-        method="GET",
-        bucket=bucket,
-        region=region,
-        access_key=access_key,
-        secret_key=secret_key,
+        method="GET", bucket=bucket, region=region, access_key=access_key, secret_key=secret_key,
         key_path=key,
     )
-    if status == 200:
-        return body
-    return None
+    return body if status == 200 else None
 
 
 def delete_s3_object(bucket: str, key: str) -> bool:
     """Deletes an object from S3."""
-    cfg = get_aws_config()
-    access_key = cfg["access_key_id"]
-    secret_key = cfg["secret_access_key"]
-    region = cfg["region"] or "eu-north-1"
+    wait_for_background_uploads()  # don't let a queued upload re-create it afterwards
+    client = _boto_client()
+    if client is not None:
+        try:
+            client.delete_object(Bucket=bucket, Key=key)
+            return True
+        except Exception as exc:
+            if _is_client_error(exc):
+                return False
 
-    try:
-        import boto3
-        session = boto3.Session(
-            aws_access_key_id=access_key,
-            aws_secret_access_key=secret_key,
-            region_name=region,
-        )
-        s3 = session.client("s3")
-        s3.delete_object(Bucket=bucket, Key=key)
-        return True
-    except Exception:
-        pass
-
+    access_key, secret_key, region = _credentials()
     status, _, _ = _execute_sigv4_request(
-        method="DELETE",
-        bucket=bucket,
-        region=region,
-        access_key=access_key,
-        secret_key=secret_key,
+        method="DELETE", bucket=bucket, region=region, access_key=access_key, secret_key=secret_key,
         key_path=key,
     )
     return status in [200, 204]
@@ -536,7 +543,7 @@ def sync_project_summary_to_s3(
     try:
         s3_key = get_s3_summary_key(user_email, project_number, project_name)
         s_bytes = json.dumps(summary_data, indent=2, ensure_ascii=False).encode("utf-8")
-        return put_s3_object(bucket, s3_key, s_bytes, "application/json")
+        return put_s3_object_background(bucket, s3_key, s_bytes, "application/json")
     except Exception:
         return False
 
@@ -547,6 +554,7 @@ def fetch_project_summary_from_s3(
     project_name: str,
 ) -> Optional[Dict]:
     """Retrieves project_summary.json from S3, or None if missing."""
+    wait_for_background_uploads()
     cfg = get_aws_config()
     bucket = cfg.get("bucket_name")
     if not bucket or not cfg.get("is_configured"):
@@ -581,7 +589,7 @@ def sync_questionnaires_to_s3(
     try:
         s3_key = get_s3_questionnaires_key(user_email, project_number, project_name)
         q_bytes = json.dumps(questionnaires_data, indent=2, ensure_ascii=False).encode("utf-8")
-        return put_s3_object(bucket, s3_key, q_bytes, "application/json")
+        return put_s3_object_background(bucket, s3_key, q_bytes, "application/json")
     except Exception:
         return False
 
@@ -592,6 +600,7 @@ def fetch_questionnaires_from_s3(
     project_name: str,
 ) -> Optional[Dict]:
     """Retrieves questionnaires.json from S3, or None if missing."""
+    wait_for_background_uploads()
     cfg = get_aws_config()
     bucket = cfg.get("bucket_name")
     if not bucket or not cfg.get("is_configured"):
@@ -626,7 +635,7 @@ def sync_questionnaire_answers_to_s3(
     try:
         s3_key = get_s3_questionnaire_answers_key(user_email, project_number, project_name)
         a_bytes = json.dumps(answers_data, indent=2, ensure_ascii=False).encode("utf-8")
-        return put_s3_object(bucket, s3_key, a_bytes, "application/json")
+        return put_s3_object_background(bucket, s3_key, a_bytes, "application/json")
     except Exception:
         return False
 
@@ -637,6 +646,7 @@ def fetch_questionnaire_answers_from_s3(
     project_name: str,
 ) -> Optional[Dict]:
     """Retrieves questionnaire_answers.json from S3, or None if missing."""
+    wait_for_background_uploads()
     cfg = get_aws_config()
     bucket = cfg.get("bucket_name")
     if not bucket or not cfg.get("is_configured"):
@@ -670,12 +680,12 @@ def sync_chat_to_s3(
     try:
         chat_key = get_s3_chat_key(user_email, project_number, project_name)
         chat_bytes = json.dumps(conversations, indent=2, ensure_ascii=False).encode("utf-8")
-        chat_ok = put_s3_object(bucket, chat_key, chat_bytes, "application/json")
+        chat_ok = put_s3_object_background(bucket, chat_key, chat_bytes, "application/json")
 
         if project_info:
             info_key = get_s3_project_info_key(user_email, project_number, project_name)
             info_bytes = json.dumps(project_info, indent=2, ensure_ascii=False).encode("utf-8")
-            put_s3_object(bucket, info_key, info_bytes, "application/json")
+            put_s3_object_background(bucket, info_key, info_bytes, "application/json")
 
         return bool(chat_ok)
     except Exception:
@@ -691,6 +701,7 @@ def fetch_chat_from_s3(
     Retrieves the project's conversational turns from chat_history.json in S3.
     Returns list of {"user": "...", "assistant": "..."} turns, or None on failure/not found.
     """
+    wait_for_background_uploads()
     cfg = get_aws_config()
     bucket = cfg.get("bucket_name")
     if not bucket or not cfg.get("is_configured"):
@@ -862,7 +873,7 @@ def save_attachment_to_s3(
     s3_key = f"{prefix}{safe_name}"
     clean_mime = (mime_type or "application/octet-stream").split(";")[0].strip().lower()
 
-    ok = put_s3_object(bucket, s3_key, file_bytes, clean_mime)
+    ok = put_s3_object_background(bucket, s3_key, file_bytes, clean_mime)
     if ok:
         return {
             "status": "uploaded",
@@ -881,6 +892,7 @@ def list_project_attachments_from_s3(
     project_name: str,
 ) -> List[Dict]:
     """Lists all files stored in the project's dedicated attachments/ folder in S3."""
+    wait_for_background_uploads()
     cfg = get_aws_config()
     bucket = cfg.get("bucket_name")
     if not bucket or not cfg.get("is_configured"):

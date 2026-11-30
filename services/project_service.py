@@ -5,6 +5,7 @@ associated strictly with the authenticated user.
 Maintains sequential project numbering and project-wise chat history directories.
 """
 
+import time
 import os
 import json
 import uuid
@@ -17,6 +18,10 @@ from services.chat_service import (
     get_project_message_count,
     delete_project_chat_directory,
 )
+
+
+PROJECT_SYNC_SECONDS = 120
+_LAST_PROJECT_SYNC: Dict[str, float] = {}
 
 
 def get_user_next_project_number(user_id: str, user_email: str = "") -> int:
@@ -333,11 +338,16 @@ def get_user_projects(user_id: str, user_email: str = "") -> List[Dict]:
     First synchronizes from AWS S3 so all cloud-persisted projects appear in the interface.
     Includes active message count from project chat history.
     """
-    # 1. First synchronize from AWS S3 so cloud projects are always visible
-    try:
-        sync_user_projects_from_s3(user_id, user_email)
-    except Exception as exc:
-        print(f"[WARN] S3 project sync during get_user_projects: {exc}")
+    # 1. Synchronize from AWS S3 so cloud projects are visible, at most every
+    #    PROJECT_SYNC_SECONDS per user (each sync is several S3 round trips).
+    #    Projects created or deleted here go to SQLite directly, so they show at once.
+    sync_key = user_id or user_email
+    if time.time() - _LAST_PROJECT_SYNC.get(sync_key, 0.0) > PROJECT_SYNC_SECONDS:
+        _LAST_PROJECT_SYNC[sync_key] = time.time()
+        try:
+            sync_user_projects_from_s3(user_id, user_email)
+        except Exception as exc:
+            print(f"[WARN] S3 project sync during get_user_projects: {exc}")
 
     # 2. Query SQLite
     conn = get_connection()

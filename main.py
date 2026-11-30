@@ -8,6 +8,7 @@ Manages application routing across:
 Execute with: streamlit run main.py
 """
 
+import time
 from pathlib import Path
 import streamlit as st
 try:
@@ -19,6 +20,9 @@ from views.auth_view import render_auth_view
 from views.dashboard_view import render_dashboard_view
 from views.chat_view import render_chat_view
 from views.create_project_view import render_create_project_view
+
+
+USER_CHECK_SECONDS = 300
 
 
 def load_custom_theme():
@@ -54,9 +58,12 @@ def main():
     current_user = st.session_state.get("authenticated_user")
 
     # If user is logged in, verify their account still exists in AWS S3
+    # (checked at most every USER_CHECK_SECONDS per session: each check is a ~0.6 s S3 round trip)
     if current_user and isinstance(current_user, dict):
         user_email = current_user.get("email", "")
-        if user_email:
+        last_check = st.session_state.get("s3_user_check_at", 0.0)
+        if user_email and time.time() - last_check > USER_CHECK_SECONDS:
+            st.session_state["s3_user_check_at"] = time.time()
             try:
                 from services.s3_storage_service import user_exists_in_s3, get_aws_config
                 cfg = get_aws_config()

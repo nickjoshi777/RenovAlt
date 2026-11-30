@@ -579,6 +579,14 @@ def compute_renovation_plan(
         "Phase 6: Electrical & Circadian Lighting Installation (DIN 18015)",
     ]
 
+    # Only price the work the homeowner selected. Without a scope answer
+    # (older projects) every trade package is included, as before.
+    scope = dream_twin.get("dream_scope")
+    scope = [str(s).lower() for s in scope] if isinstance(scope, list) and scope else None
+    include_floor = (scope is None or any("floor" in s for s in scope)) and "keep current" not in fl_style.lower()
+    include_walls = scope is None or any("wall" in s or "paint" in s for s in scope)
+    include_windows = scope is None or any("window" in s for s in scope)
+
     total_cost_min = 0.0
     total_cost_max = 0.0
     total_labor_min = 0.0
@@ -591,80 +599,83 @@ def compute_renovation_plan(
     total_craft_max = 0.0
 
     # Trade 1: Flooring (BKI Benchmark: €95–€150 / m²)
-    fl_cost = calculate_cost_range(fl_order_qty, 95.0, 150.0, fixed_items=120.0, labor_share=0.55)
-    craft_fl = calculate_craftsman_labor_tax_credit_35a(fl_cost.min_labor, fl_cost.max_labor)
-    trades.append(
-        TradePlanItemDTO(
-            trade_key="flooring",
-            trade_name="Flooring & Subfloor Decoupling",
-            measure_name=f"Lay {fl_style[:35]} with acoustic underlay",
-            quantity=fl_order_qty,
-            unit="m²",
-            cost_range=fl_cost,
-            craftsman_credit_35a=craft_fl,
-            notes="DIN 4109 impact sound compliance.",
+    if include_floor:
+        fl_cost = calculate_cost_range(fl_order_qty, 95.0, 150.0, fixed_items=120.0, labor_share=0.55)
+        craft_fl = calculate_craftsman_labor_tax_credit_35a(fl_cost.min_labor, fl_cost.max_labor)
+        trades.append(
+            TradePlanItemDTO(
+                trade_key="flooring",
+                trade_name="Flooring & Subfloor Decoupling",
+                measure_name=f"Lay {fl_style[:35]} with acoustic underlay",
+                quantity=fl_order_qty,
+                unit="m²",
+                cost_range=fl_cost,
+                craftsman_credit_35a=craft_fl,
+                notes="DIN 4109 impact sound compliance.",
+            )
         )
-    )
-    total_cost_min += fl_cost.min_total
-    total_cost_max += fl_cost.max_total
-    total_labor_min += fl_cost.min_labor
-    total_labor_max += fl_cost.max_labor
-    total_craft_min += craft_fl.credit_eur_min
-    total_craft_max += craft_fl.credit_eur_max
+        total_cost_min += fl_cost.min_total
+        total_cost_max += fl_cost.max_total
+        total_labor_min += fl_cost.min_labor
+        total_labor_max += fl_cost.max_labor
+        total_craft_min += craft_fl.credit_eur_min
+        total_craft_max += craft_fl.credit_eur_max
 
     # Trade 2: Wall & Ceiling Finishes (BKI Benchmark: €18–€32 / m²)
-    w_style = str(dream_twin.get("dream_wall_coating", "Mineral Silicate Paint"))
-    wall_cost = calculate_cost_range(net_wall, 18.0, 32.0, fixed_items=80.0, labor_share=0.70)
-    craft_wall = calculate_craftsman_labor_tax_credit_35a(wall_cost.min_labor, wall_cost.max_labor)
-    trades.append(
-        TradePlanItemDTO(
-            trade_key="walls",
-            trade_name="Wall & Ceiling Surface Coatings",
-            measure_name=f"2-coat {w_style[:35]} on primer",
-            quantity=net_wall,
-            unit="m²",
-            cost_range=wall_cost,
-            craftsman_credit_35a=craft_wall,
-            notes="Blauer Engel certified low-VOC coating.",
+    if include_walls:
+        w_style = str(dream_twin.get("dream_wall_coating", "Mineral Silicate Paint"))
+        wall_cost = calculate_cost_range(net_wall, 18.0, 32.0, fixed_items=80.0, labor_share=0.70)
+        craft_wall = calculate_craftsman_labor_tax_credit_35a(wall_cost.min_labor, wall_cost.max_labor)
+        trades.append(
+            TradePlanItemDTO(
+                trade_key="walls",
+                trade_name="Wall & Ceiling Surface Coatings",
+                measure_name=f"2-coat {w_style[:35]} on primer",
+                quantity=net_wall,
+                unit="m²",
+                cost_range=wall_cost,
+                craftsman_credit_35a=craft_wall,
+                notes="Blauer Engel certified low-VOC coating.",
+            )
         )
-    )
-    total_cost_min += wall_cost.min_total
-    total_cost_max += wall_cost.max_total
-    total_labor_min += wall_cost.min_labor
-    total_labor_max += wall_cost.max_labor
-    total_craft_min += craft_wall.credit_eur_min
-    total_craft_max += craft_wall.credit_eur_max
+        total_cost_min += wall_cost.min_total
+        total_cost_max += wall_cost.max_total
+        total_labor_min += wall_cost.min_labor
+        total_labor_max += wall_cost.max_labor
+        total_craft_min += craft_wall.credit_eur_min
+        total_craft_max += craft_wall.credit_eur_max
 
+    win_u = 0.90  # Triple glazed high-efficiency
     # Trade 3: Energetic Window Upgrade (BKI Benchmark: €600–€900 / m²)
-    window_area = 1.62 # default standard bedroom unit
-    win_u = 0.90 # Triple glazed high-efficiency
-    win_cost = calculate_cost_range(window_area, 600.0, 900.0, fixed_items=150.0, labor_share=0.45)
-    gmodg_check = check_gmodg_compliance("window", win_u)
-    beg_grant = calculate_beg_em_grant("window", win_u, win_cost.min_total, win_cost.max_total)
-    tax_35c = calculate_tax_credit_35c(win_cost.min_total, win_cost.max_total, bldg_age, is_owner_occ)
+    if include_windows:
+        window_area = 1.62 # default standard bedroom unit
+        win_cost = calculate_cost_range(window_area, 600.0, 900.0, fixed_items=150.0, labor_share=0.45)
+        gmodg_check = check_gmodg_compliance("window", win_u)
+        beg_grant = calculate_beg_em_grant("window", win_u, win_cost.min_total, win_cost.max_total)
+        tax_35c = calculate_tax_credit_35c(win_cost.min_total, win_cost.max_total, bldg_age, is_owner_occ)
 
-    trades.append(
-        TradePlanItemDTO(
-            trade_key="windows",
-            trade_name="Windows & Thermal Envelope",
-            measure_name=f"Triple-Glazed Acoustic Window (Uw = {win_u:.2f} W/m²K)",
-            quantity=window_area,
-            unit="m²",
-            cost_range=win_cost,
-            regulatory_check=gmodg_check,
-            subsidy_result=beg_grant,
-            tax_credit_35c=tax_35c,
-            notes="Qualifies for 15% BEG EM cash grant.",
+        trades.append(
+            TradePlanItemDTO(
+                trade_key="windows",
+                trade_name="Windows & Thermal Envelope",
+                measure_name=f"Triple-Glazed Acoustic Window (Uw = {win_u:.2f} W/m²K)",
+                quantity=window_area,
+                unit="m²",
+                cost_range=win_cost,
+                regulatory_check=gmodg_check,
+                subsidy_result=beg_grant,
+                tax_credit_35c=tax_35c,
+                notes="Qualifies for 15% BEG EM cash grant.",
+            )
         )
-    )
-    total_cost_min += win_cost.min_total
-    total_cost_max += win_cost.max_total
-    total_labor_min += win_cost.min_labor
-    total_labor_max += win_cost.max_labor
-    total_beg_min += beg_grant.grant_eur_min
-    total_beg_max += beg_grant.grant_eur_max
-    total_tax_35c_min += tax_35c.total_credit_min
-    total_tax_35c_max += tax_35c.total_credit_max
+        total_cost_min += win_cost.min_total
+        total_cost_max += win_cost.max_total
+        total_labor_min += win_cost.min_labor
+        total_labor_max += win_cost.max_labor
+        total_beg_min += beg_grant.grant_eur_min
+        total_beg_max += beg_grant.grant_eur_max
+        total_tax_35c_min += tax_35c.total_credit_min
+        total_tax_35c_max += tax_35c.total_credit_max
 
     # Cap craftsman tax credit under § 35a to statutory limit of €1,200/year
     total_craft_min = min(1200.0, total_craft_min)
@@ -677,9 +688,13 @@ def compute_renovation_plan(
         "are strictly mutually exclusive for the same measure. Choose BAFA for immediate direct cash flow, or § 35c for higher total relief over 3 tax years."
     )
 
-    compliance_summary = [
-        f"GModG Annex 7 Windows: PASS ({win_u:.2f} <= 1.30 W/m²K).",
-        f"BEG EM TMA Efficiency: PASS ({win_u:.2f} <= 0.95 W/m²K) -> 15% BAFA grant eligible.",
+    compliance_summary = []
+    if include_windows:
+        compliance_summary += [
+            f"GModG Annex 7 Windows: PASS ({win_u:.2f} <= 1.30 W/m²K).",
+            f"BEG EM TMA Efficiency: PASS ({win_u:.2f} <= 0.95 W/m²K) -> 15% BAFA grant eligible.",
+        ]
+    compliance_summary += [
         "HBO § 63 Permit Exemption: Valid (interior modernization without load-bearing alterations).",
         "DIN 4109 Sound Insulation: Verified for subfloor & acoustic window decoupling.",
     ]

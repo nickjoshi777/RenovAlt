@@ -34,6 +34,7 @@ FALLBACK_IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-3-pro-image"]
 
 # DreamTwin answers that describe the target look of the room.
 DREAM_FIELDS = [
+    ("dream_scope", "Parts to renovate"),
     ("dream_design_style", "Design style"),
     ("dream_color_palette", "Colour palette"),
     ("dream_color_custom", "Custom colours"),

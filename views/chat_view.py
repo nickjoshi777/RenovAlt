@@ -295,120 +295,11 @@ def _render_data_collection_body(
     user: Dict,
     project: Dict,
 ):
-    """
-    Renders the unified Data Collection hub:
-    1. Dynamic Digital Twins (NowTwin & DreamTwin questionnaires with Standard + AI questions)
-    2. Comprehensive 6-Step Bedroom Intake Form (Sections 01-06 & Staged Media)
-    """
-    collection_tabs = st.tabs([
-        "✨ Dynamic Digital Twins (NowTwin & DreamTwin)",
-        "📝 6-Step Intake Form & Staged Media",
-    ])
-
-    with collection_tabs[0]:
-        from views.questionnaire_view import render_questionnaire_view
-        render_questionnaire_view(user=user, project=project)
-
-    with collection_tabs[1]:
-        p_name = project.get("project_name", "Renovation Project")
-        p_num = project.get("project_number", 1)
-        p_desc = project.get("description", "")
-        p_payload = project.get("payload") or {}
-        if not p_payload and project.get("payload_json"):
-            try:
-                import json
-                p_payload = json.loads(project["payload_json"])
-            except Exception:
-                p_payload = {}
-        p_record = p_payload.get("project_record", {})
-        p_meta = p_record.get("project_metadata", {})
-        p_spatial = p_record.get("spatial_identification", {})
-        p_now = p_record.get("now_twin_baseline", {})
-        p_dream = p_record.get("dream_twin_envisioned", {})
-        p_guard = p_record.get("project_guardrails", {})
-
-        st.markdown(
-            f"""
-            <div style="
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-                padding: 20px 24px;
-                background-color: #FFFFFF;
-                box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-                margin-bottom: 20px;
-            ">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 1.4rem;">📐</span>
-                        <h3 style="margin: 0; color: #1E3A5F; font-size: 1.25rem; font-weight: 700;">
-                            6-Step Bedroom Intake Record
-                        </h3>
-                    </div>
-                    <span style="background: #F1F5F9; color: #475569; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;">
-                        PROJECT #{p_num}
-                    </span>
-                </div>
-                <p style="color: #64748B; font-size: 0.88rem; margin: 0 0 16px 0; line-height: 1.5;">
-                    The standardized 6-step intake wizard records physical building characteristics, postal jurisdiction (PLZ), baseline materials, target modernization goals, and non-negotiable guardrails conforming to German building norms.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        col_w1, col_w2 = st.columns(2)
-        with col_w1:
-            if st.button("✏️ Open Intake Form (Edit Mode)", type="primary", use_container_width=True, key="open_wizard_edit_tab"):
-                from state import load_project_into_wizard
-                load_project_into_wizard(project, edit_mode=True)
-                st.session_state.app_view = "create_project"
-                st.rerun()
-
-        with col_w2:
-            if st.button("👁️ Inspect Intake Form (Read-Only)", use_container_width=True, key="open_wizard_readonly_tab"):
-                from state import load_project_into_wizard
-                load_project_into_wizard(project, edit_mode=False)
-                st.session_state.app_view = "create_project"
-                st.rerun()
-
-        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
-
-        # Overview of Intake Fields
-        st.markdown("#### Form Overview & Staged Attributes")
-        o_c1, o_c2 = st.columns(2)
-        with o_c1:
-            with st.container(border=True):
-                st.markdown("<strong style='color: #1E3A5F;'>Section 01 & 02: Building & Location</strong>", unsafe_allow_html=True)
-                st.markdown(f"• **Project Name:** {p_meta.get('project_name') or p_name}")
-                st.markdown(f"• **City & Postal Code:** {p_meta.get('city') or project.get('city') or '—'}, {p_meta.get('postal_code') or project.get('postal_code') or '—'}")
-                st.markdown(f"• **Federal State:** {p_meta.get('federal_state') or '—'}")
-                st.markdown(f"• **Building Typology:** {p_meta.get('building_type') or '—'}")
-                st.markdown(f"• **Ownership:** {p_meta.get('ownership_role') or '—'}")
-
-            with st.container(border=True):
-                st.markdown("<strong style='color: #1E3A5F;'>Section 04: Now Twin Baseline</strong>", unsafe_allow_html=True)
-                st.markdown(f"• **Existing Flooring:** {p_now.get('existing_floor') or '—'}")
-                st.markdown(f"• **Existing Walls:** {p_now.get('existing_walls') or '—'}")
-                st.markdown(f"• **Existing Windows:** {p_now.get('existing_window') or '—'}")
-                st.markdown(f"• **Existing Heating:** {p_now.get('existing_heating') or '—'}")
-                st.markdown(f"• **Observed Defects:** {p_now.get('observed_defects') or 'None noted'}")
-
-        with o_c2:
-            with st.container(border=True):
-                st.markdown("<strong style='color: #1E3A5F;'>Section 03: Bedroom Identification</strong>", unsafe_allow_html=True)
-                st.markdown(f"• **Room Label:** {p_spatial.get('room_name') or project.get('room_name') or p_name}")
-                st.markdown(f"• **Intended Usage:** {p_spatial.get('bedroom_usage') or '—'}")
-                st.markdown(f"• **Primary Renovation Goal:** {p_desc or '—'}")
-
-            with st.container(border=True):
-                st.markdown("<strong style='color: #1E3A5F;'>Section 05 & 06: Dream Twin & Guardrails</strong>", unsafe_allow_html=True)
-                st.markdown(f"• **Target Style Direction:** {p_dream.get('target_style') or '—'}")
-                st.markdown(f"• **Target Flooring:** {p_dream.get('target_floor') or '—'}")
-                st.markdown(f"• **Target Walls:** {p_dream.get('target_walls') or '—'}")
-                st.markdown(f"• **Heating Upgrade:** {p_dream.get('heating_upgrade') or '—'}")
-                must_keeps = p_guard.get("must_keep_elements", [])
-                st.markdown(f"• **Must-Keep Elements:** {', '.join(must_keeps) if must_keeps else 'None specified'}")
-                st.markdown(f"• **Target Timeline:** {p_guard.get('target_timeline') or 'Flexible'}")
+    """Renders Data Collection: the short two-step room questionnaire and building details."""
+    from views.questionnaire_view import render_questionnaire_view, render_intake_details
+    render_questionnaire_view(user=user, project=project)
+    st.write("")
+    render_intake_details(project)
 
 
 def _render_chat_assistant_body(
@@ -473,7 +364,7 @@ def _render_chat_assistant_body(
             )
             col_lead_1, col_lead_btn, col_lead_2 = st.columns([0.25, 0.50, 0.25])
             with col_lead_btn:
-                if st.button("📋 Open NowTwin & DreamTwin Questionnaires", key="starter_open_questionnaires_btn", use_container_width=True, help="Complete the AI-generated NowTwin and DreamTwin questionnaires for this room"):
+                if st.button("📋 Tell us about your room (2 min)", key="starter_open_questionnaires_btn", use_container_width=True, help="Answer a few quick questions about your room"):
                     st.session_state.project_workspace_tab = "data_collection"
                     st.rerun()
 

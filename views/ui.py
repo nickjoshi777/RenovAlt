@@ -6,11 +6,20 @@ All text passed in is HTML-escaped unless it is explicitly marked as HTML.
 """
 
 import html
-from typing import Iterable, List, Optional, Sequence, Tuple
+from contextlib import contextmanager
+from typing import Iterable, Iterator, List, Optional, Sequence, Tuple
 
 import streamlit as st
 
 Cell = object  # str, or Html(...) for pre-built markup
+
+
+# The RenovAIte house mark, used by the loading overlay and the chat "thinking" indicator.
+LOGO_SVG = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#B4532A" stroke-width="1.9" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/>'
+    '<path d="M10 20v-6h4v6"/></svg>'
+)
 
 
 class Html(str):
@@ -127,3 +136,28 @@ def go_to(page: str, prompt: str = ""):
         st.session_state.pending_prompt = prompt
     st.session_state.project_workspace_tab = page
     st.rerun()
+
+
+@contextmanager
+def busy(message: str = "Working on it...") -> Iterator[None]:
+    """
+    Shows the RenovAIte logo in the middle of the screen while the block runs.
+    It fades in after a short delay, so quick operations don't flash it.
+    """
+    placeholder = st.empty()
+    placeholder.markdown(
+        f'<div class="rv-busy" role="status" aria-live="polite"><div class="rv-busy-card">'
+        f'<div class="rv-busy-logo">{LOGO_SVG}</div><div class="rv-busy-text">{esc(message)}</div>'
+        f"</div></div>",
+        unsafe_allow_html=True,
+    )
+    try:
+        yield
+    finally:
+        placeholder.empty()
+
+
+def thinking_html(message: str = "Thinking...") -> str:
+    """Inline logo indicator for a chat reply that hasn't started yet."""
+    return (f'<div class="rv-thinking" role="status" aria-live="polite">'
+            f'<span class="rv-busy-logo">{LOGO_SVG}</span><span>{esc(message)}</span></div>')

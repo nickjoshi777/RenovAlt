@@ -34,6 +34,7 @@ from services.s3_storage_service import (
 )
 from services.summary_service import load_project_summary
 from views.journey import JOURNEY, journey_step
+from views.ui import busy, thinking_html
 
 
 def format_legal_badges(text: str) -> str:
@@ -293,6 +294,8 @@ def _render_chat_assistant_body(
 
     step = st.session_state.get("workspace_step", 1)
     ui.page_header(project_name, f"Step {step} of {len(JOURNEY)} · {JOURNEY[step - 1]}")
+    # Marker: the reply streams in on this page, so the full-screen loading overlay stays off.
+    st.markdown('<span class="rv-chat-page"></span>', unsafe_allow_html=True)
 
     chat_container = st.container()
     with chat_container:
@@ -425,7 +428,7 @@ def _render_chat_assistant_body(
     # Process and upload attachments to dedicated S3 attachments/ folder
     processed_attachments = []
     if deduped_files:
-        with st.spinner("Uploading..."):
+        with busy("Uploading your files..."):
             for f in deduped_files:
                 try:
                     f_bytes = f.read() if hasattr(f, "read") else None
@@ -485,7 +488,7 @@ def _render_chat_assistant_body(
                 st.session_state.last_processed_audio_hash = audio_hash
                 audio_mime = getattr(incoming_audio, "type", "audio/wav") or "audio/wav"
 
-                with st.spinner("Saving your voice message..."):
+                with busy("Saving your voice message..."):
                     local_path = save_voice_recording_locally(
                         user_email=user_email,
                         project_number=project_number,
@@ -504,14 +507,14 @@ def _render_chat_assistant_body(
                         audio_filename=audio_filename,
                     )
 
-                with st.spinner("Listening..."):
+                with busy("Transcribing your voice message..."):
                     transcribed_text = transcribe_audio_prompt(
                         audio_bytes=audio_bytes,
                         mime_type=audio_mime,
                     )
 
                 if transcribed_text:
-                    with st.spinner("Saving transcript..."):
+                    with busy("Saving the transcript..."):
                         local_tx_path = save_transcription_locally(
                             user_email=user_email,
                             project_number=project_number,
@@ -759,6 +762,7 @@ def _process_user_message(
 
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         message_placeholder = st.empty()
+        message_placeholder.markdown(thinking_html(), unsafe_allow_html=True)
         full_reply = ""
         try:
             for chunk in generate_chat_response_stream(

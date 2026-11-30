@@ -106,7 +106,7 @@ def _new_project_form(user):
         st.session_state.show_new_project_form = False
         try:
             from services.questionnaire_service import get_or_create_project_questionnaires
-            with st.spinner("Setting up your project..."):
+            with ui.busy("Setting up your project..."):
                 get_or_create_project_questionnaires(
                     user_email=user_email,
                     project_number=new_proj.get("project_number", 1),

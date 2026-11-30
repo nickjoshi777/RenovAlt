@@ -78,7 +78,7 @@ def _upload(user: Dict, project: Dict, where: str) -> None:
                            key=f"docs_up_btn_{where}_{project.get('id', '')}"):
         for f in files:
             data = f.read()
-            with st.spinner(f"Reading {f.name}..."):
+            with ui.busy(f"Reading {f.name}..."):
                 fields = read_document_with_ai(data, f.type or "")
             add_document(email, num, name, data, f.name, f.type or "application/octet-stream", fields)
         st.rerun()

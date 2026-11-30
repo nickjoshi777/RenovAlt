@@ -217,7 +217,7 @@ def render_before_after_view(user: Dict, project: Dict) -> None:
             ui["variant"] += 1
             hint = VARIANT_HINTS[ui["variant"] % len(VARIANT_HINTS)]
         with col_main:
-            with st.spinner("Generating the after preview. This can take up to a minute..."):
+            with rv.busy("Generating the after preview. This can take up to a minute..."):
                 image_bytes, result = generate_after_image(
                     photo["bytes"], photo["mime"], description, must_keep, hint
                 )

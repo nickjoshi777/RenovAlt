@@ -21,6 +21,7 @@ from services.questionnaire_service import (
     save_questionnaire_answers,
 )
 from services.s3_storage_service import save_attachment_to_s3
+from views.ui import busy
 
 # Choice questions with longer or more options fall back to dropdowns.
 PILL_MAX_OPTIONS = 8
@@ -29,7 +30,7 @@ PILL_MAX_LABEL = 40
 
 def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
     """Returns ({twin: questions}, all saved answers) for the project."""
-    with st.spinner("Preparing your questions..."):
+    with busy("Preparing your questions..."):
         questionnaires = get_or_create_project_questionnaires(
             user_email=user.get("email", ""),
             project_number=project.get("project_number", 1),
@@ -234,7 +235,7 @@ def render_twin_form(
         user_email = user.get("email", "")
         project_number = project.get("project_number", 1)
         project_name = project.get("project_name", "Renovation Project")
-        with st.spinner("Saving..."):
+        with busy("Saving and updating your plan..."):
             store_uploads(questions, values, user_email, project_number, project_name)
             # Keep earlier photos when new ones are added through the form.
             for key, new in list(values.items()):

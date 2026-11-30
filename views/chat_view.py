@@ -134,8 +134,8 @@ SUGGESTIONS = {
 WORKSPACE_PAGES = [
     ("chat", "Assistant", ":material/chat_bubble:", "assistant"),
     ("building", "My building", ":material/home:", "building"),
-    ("before_after", "Before and after", ":material/compare:", "before-after"),
     ("plan", "Renovation plan", ":material/format_list_bulleted:", "plan"),
+    ("before_after", "Before and after", ":material/compare:", "before-after"),
     ("documents", "Documents and offers", ":material/description:", "documents"),
 ]
 # Older tab names still stored in some sessions.

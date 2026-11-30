@@ -45,8 +45,8 @@ def render_auth_view():
         }
 
         div[data-baseweb="input"]:focus-within {
-            border-color: #1E3A5F !important;
-            box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.18) !important;
+            border-color: #0F4C5C !important;
+            box-shadow: 0 0 0 3px rgba(15, 76, 92, 0.18) !important;
             background-color: #ffffff !important;
         }
 
@@ -90,16 +90,16 @@ def render_auth_view():
             font-size: 1.02rem !important;
             font-weight: 600 !important;
             letter-spacing: 0.2px !important;
-            background: linear-gradient(180deg, #1E3A5F 0%, #2B547E 100%) !important;
-            border: 1px solid #1E3A5F !important;
-            box-shadow: 0 2px 6px rgba(30, 58, 95, 0.25) !important;
+            background: linear-gradient(180deg, #0F4C5C 0%, #2B547E 100%) !important;
+            border: 1px solid #0F4C5C !important;
+            box-shadow: 0 2px 6px rgba(15, 76, 92, 0.25) !important;
             transition: all 0.15s ease-in-out;
         }
 
         div[data-testid="stForm"] button[kind="primary"]:hover {
             background: #172E4C !important;
             border-color: #172E4C !important;
-            box-shadow: 0 3px 8px rgba(30, 58, 95, 0.35) !important;
+            box-shadow: 0 3px 8px rgba(15, 76, 92, 0.35) !important;
         }
 
         /* Tab Navigation Typography */
@@ -123,71 +123,18 @@ def render_auth_view():
     _, center_col, _ = st.columns([0.15, 0.70, 0.15])
 
     with center_col:
-        # Professional Architectural Header
         st.markdown(
             """
-            <div style="text-align: center; margin-bottom: 28px;">
-                <div style="
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    width: 54px;
-                    height: 54px;
-                    border-radius: 14px;
-                    background: linear-gradient(135deg, #1E3A5F 0%, #2B547E 100%);
-                    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.22);
-                    margin-bottom: 14px;
-                ">
-                    <span style="font-size: 1.7rem; color: #FFFFFF;">📐</span>
-                </div>
-                <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-                    <span style="
-                        background-color: #E0F2FE;
-                        color: #0369A1;
-                        border: 1px solid #BAE6FD;
-                        border-radius: 20px;
-                        font-size: 0.76rem;
-                        font-weight: 700;
-                        padding: 3px 12px;
-                        letter-spacing: 0.5px;
-                        text-transform: uppercase;
-                    ">
-                        🇩🇪 Frankfurt · Hesse
-                    </span>
-                    <span style="
-                        background-color: #F1F5F9;
-                        color: #475569;
-                        border: 1px solid #CBD5E1;
-                        border-radius: 20px;
-                        font-size: 0.76rem;
-                        font-weight: 700;
-                        padding: 3px 12px;
-                        letter-spacing: 0.4px;
-                    ">
-                        🏛️ DIN 276 · GEG / GModG · VOB/C
-                    </span>
-                </div>
-                <h1 style="
-                    font-size: 2.6rem;
-                    font-weight: 800;
-                    letter-spacing: -0.03em;
-                    margin: 0 0 6px 0;
-                    color: #1E3A5F;
-                ">
-                    RenovAIte Germany
-                </h1>
-                <p style="
-                    color: #64748B;
-                    font-size: 1.02rem;
-                    margin: 0 auto;
-                    max-width: 520px;
-                    line-height: 1.5;
-                ">
-                    Residential Architectural Digital Twin & AI Advisory Platform
+            <div style="text-align:center;margin:28px 0 24px">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#B4532A" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>
+                </svg>
+                <h1 class="rv-title" style="font-size:2.4rem;margin-top:8px">RenovAIte</h1>
+                <p class="rv-sub" style="max-width:480px;margin:8px auto 0">
+                    Your AI companion for renovating and financing an older home in Germany:
+                    costs, legal checks, funding and offers, step by step.
                 </p>
-                <div style="font-size: 0.78rem; color: #0284C7; font-weight: 600; margin-top: 6px;">
-                    ☁ Authoritative Amazon S3 Cloud Synchronization
-                </div>
             </div>
             """,
             unsafe_allow_html=True,

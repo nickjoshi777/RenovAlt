@@ -30,10 +30,10 @@ def load_custom_theme():
 
 def main():
     st.set_page_config(
-        page_title="RenovAIte Germany — AI Renovation Platform",
-        page_icon="📐",
+        page_title="RenovAIte",
+        page_icon=str(Path(__file__).parent / "assets" / "logo.svg"),
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
 
     load_custom_theme()

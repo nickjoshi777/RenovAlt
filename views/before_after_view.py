@@ -6,7 +6,6 @@ drag-to-compare slider.
 """
 
 import base64
-import html
 from typing import Dict
 
 import streamlit as st
@@ -23,7 +22,11 @@ from services.before_after_service import (
     read_render_image,
     save_render,
 )
+from services.building_service import get_building_details
+from services.plan_service import build_plan
 from services.questionnaire_service import load_questionnaire_answers
+from views import ui as rv
+from views.questionnaire_view import add_room_photos
 
 VARIANT_HINTS = [
     "Show a slightly different interpretation of the same renovation.",
@@ -51,15 +54,15 @@ def _render_compare_slider(before_uri: str, after_uri: str, height: int = 520) -
                    background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.35); pointer-events: none; }}
           .knob {{ position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px;
                    border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.35);
-                   display: flex; align-items: center; justify-content: center; color: #1E3A5F;
+                   display: flex; align-items: center; justify-content: center; color: #0F4C5C;
                    font-size: 15px; font-weight: 700; pointer-events: none; }}
           .tag {{ position: absolute; top: 12px; padding: 5px 12px; border-radius: 999px; color: #fff;
                   font-size: 13px; font-weight: 600; }}
-          .tag.b {{ left: 12px; background: #1E293B; }}
+          .tag.b {{ left: 12px; background: #14232B; }}
           .tag.a {{ right: 12px; background: #B4532A; }}
           .row {{ display: flex; align-items: center; gap: 14px; margin-top: 14px; color: #1E293B;
                   font-size: 14px; font-weight: 600; }}
-          input[type=range] {{ flex: 1; accent-color: #1E3A5F; }}
+          input[type=range] {{ flex: 1; accent-color: #0F4C5C; }}
         </style>
         <div class="cmp" id="cmp">
           <img src="{before_uri}" alt="Room before renovation">
@@ -95,6 +98,32 @@ def _render_compare_slider(before_uri: str, after_uri: str, height: int = 520) -
     )
 
 
+def _photo_uploader(user: Dict, project: Dict, answers: Dict, where: str) -> None:
+    files = st.file_uploader("Room photos", type=["png", "jpg", "jpeg"], accept_multiple_files=True,
+                             key=f"ba_upload_{where}_{project.get('id', '')}")
+    if files and st.button("Add photos", type="primary", key=f"ba_upload_btn_{where}_{project.get('id', '')}"):
+        add_room_photos(user, project, files, answers.get("now_twin") or {})
+        st.rerun()
+
+
+def _plan_rows(project: Dict, answers: Dict):
+    """Room facts and estimated cost from the renovation plan, for the side panel."""
+    now, dream = answers.get("now_twin") or {}, answers.get("dream_twin") or {}
+    rows = [(label, value) for label, value in get_room_facts(answers) if label not in ("Budget", "Timeline")]
+    total = None
+    if dream:
+        try:
+            plan = build_plan(now, dream, get_building_details(project, answers), None, project.get("project_name", ""))
+            floor = next((m for m in plan.measures if m.key == "flooring"), None)
+            if floor:
+                rows.append(("Floor order quantity", floor.quantity_note.replace("Order ", "")))
+            if plan.priced:
+                total = ("Estimated cost", rv.eur_range(plan.cost_min, plan.cost_max))
+        except Exception as err:
+            print(f"[BEFORE_AFTER] Plan estimate failed: {err}")
+    return rows, total
+
+
 def render_before_after_view(user: Dict, project: Dict) -> None:
     user_email = user.get("email", "")
     user_name = user.get("full_name", "")
@@ -113,17 +142,21 @@ def render_before_after_view(user: Dict, project: Dict) -> None:
         project_id=project_id,
     )
 
-    st.markdown("### Before and after")
-    st.caption("Pick a room photo from Data Collection, describe the change, and see how it could look.")
+    actions = rv.page_header(
+        "Before and after",
+        f"{project_name} · upload a photo, describe the change, and see how it could look.",
+        actions=1,
+    )
+    with actions[0]:
+        with st.popover("Upload another photo" if photos else "Upload a photo",
+                        icon=":material/upload:", use_container_width=True):
+            _photo_uploader(user, project, answers, "header")
 
     if not photos:
-        st.info(
-            "No room photos yet. Upload photos of the current room in **Data Collection** "
-            "(NowTwin questionnaire or the intake form), then come back here."
-        )
-        if st.button("Go to Data Collection", type="primary"):
-            st.session_state.project_workspace_tab = "data_collection"
-            st.rerun()
+        with st.container(border=True):
+            rv.section("Start with a photo of the room",
+                       "Take it from the doorway so the floor, walls and window are visible.")
+            _photo_uploader(user, project, answers, "empty")
         return
 
     state_key = f"before_after_{project_id}"
@@ -137,7 +170,7 @@ def render_before_after_view(user: Dict, project: Dict) -> None:
     # ------------------------------------------------------------------
     with col_side:
         with st.container(border=True):
-            st.markdown("#### Your change")
+            rv.section("Your change")
             photo_labels = [f"{p['name']} · {p['source']}" for p in photos]
             photo_idx = st.selectbox(
                 "Room photo",
@@ -158,18 +191,20 @@ def render_before_after_view(user: Dict, project: Dict) -> None:
             )
 
             must_keep = get_must_keep_elements(project, answers)
-            facts = get_room_facts(answers)
-            if facts:
-                for label, value in facts:
-                    c1, c2 = st.columns([0.5, 0.5])
-                    c1.caption(label)
-                    c2.markdown(f"<div style='text-align:right'>{html.escape(value)}</div>", unsafe_allow_html=True)
+            facts, total = _plan_rows(project, answers)
+            if facts or total:
+                rv.rows([("Room", project_name)] + facts, total=total)
+                st.write("")
             if must_keep:
                 st.caption(f"Kept unchanged: {must_keep}")
+            if "Floor" in ((answers.get("dream_twin") or {}).get("dream_scope") or []):
+                rv.note("Have the floor layer check that the subfloor is suitable before ordering.")
+                st.write("")
 
             generate = st.button(
                 "Generate preview",
                 type="primary",
+                key=f"{state_key}_generate",
                 use_container_width=True,
                 disabled=not description.strip(),
             )
@@ -238,7 +273,7 @@ def render_before_after_view(user: Dict, project: Dict) -> None:
                 st.rerun()
 
         if len(matching) > 1:
-            st.markdown("##### Earlier previews of this photo")
+            rv.section("Earlier previews of this photo")
             cols = st.columns(4)
             for i, r in enumerate(matching):
                 thumb = read_render_image(user_email, project_number, project_name, r["after_file"])

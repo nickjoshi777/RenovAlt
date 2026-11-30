@@ -1,16 +1,16 @@
-# Data Collection view: a short two-step questionnaire
+# Room questionnaire forms (room today / what to change)
 """
-Two short steps:
-1. Your room today  (NowTwin answers)
-2. Your dream room  (DreamTwin answers)
+Reusable form for the two short questionnaires:
+- "now_twin":   the room as it is today (shown on My building)
+- "dream_twin": what the user wants to change (shown on Renovation plan)
 
-Each step shows the standard questions plus at most a couple of room-specific
-AI questions. Single and multiple choice questions are shown as tappable pills.
-Nothing is prefilled; only answers the user gives are saved (locally and to S3).
+Each form has the standard questions plus at most a couple of room-specific AI
+questions. Choice questions are tappable pills. Nothing is prefilled; only answers
+the user gives are saved (locally and to S3).
 """
 
 import os
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import streamlit as st
 
@@ -22,22 +22,37 @@ from services.questionnaire_service import (
 )
 from services.s3_storage_service import save_attachment_to_s3
 
-STEPS = ["1 · Your room today", "2 · Your dream room"]
-TWIN_FOR_STEP = {STEPS[0]: "now_twin", STEPS[1]: "dream_twin"}
-
 # Choice questions with longer or more options fall back to dropdowns.
 PILL_MAX_OPTIONS = 8
 PILL_MAX_LABEL = 40
 
 
-def _is_answered(q: Dict[str, Any], saved: Dict[str, Any]) -> bool:
+def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
+    """Returns ({twin: questions}, all saved answers) for the project."""
+    with st.spinner("Preparing your questions..."):
+        questionnaires = get_or_create_project_questionnaires(
+            user_email=user.get("email", ""),
+            project_number=project.get("project_number", 1),
+            project_name=project.get("project_name", "Renovation Project"),
+            project_description=project.get("description", ""),
+            user_name=user.get("full_name", ""),
+        )
+    answers = load_questionnaire_answers(
+        user.get("email", ""), project.get("project_number", 1),
+        project.get("project_name", "Renovation Project"), sync_from_s3=True,
+    )
+    questions = {t: questionnaires.get(t, {}).get("questions", []) for t in ("now_twin", "dream_twin")}
+    return questions, answers
+
+
+def is_answered(q: Dict[str, Any], saved: Dict[str, Any]) -> bool:
     if q.get("type") == "file_upload":
         return bool(saved.get(f"{q.get('id')}_manifest"))
     return saved.get(q.get("id")) not in (None, "", [])
 
 
-def _count_answered(questions: List[Dict[str, Any]], saved: Dict[str, Any]) -> int:
-    return sum(1 for q in questions if _is_answered(q, saved))
+def count_answered(questions: List[Dict[str, Any]], saved: Dict[str, Any]) -> int:
+    return sum(1 for q in questions if is_answered(q, saved))
 
 
 def _fits_pills(options: List[str]) -> bool:
@@ -124,7 +139,7 @@ def _render_question(q: Dict[str, Any], saved: Dict[str, Any], key_prefix: str) 
 
 
 def _render_questions(questions: List[Dict[str, Any]], saved: Dict[str, Any], key_prefix: str) -> Dict[str, Any]:
-    """Renders questions grouped by section; consecutive number fields sit side by side."""
+    """Renders questions grouped by section; number fields sit side by side."""
     sections: Dict[str, List[Dict[str, Any]]] = {}
     for q in questions:
         sections.setdefault(q.get("section") or "About this room", []).append(q)
@@ -146,7 +161,7 @@ def _render_questions(questions: List[Dict[str, Any]], saved: Dict[str, Any], ke
     return values
 
 
-def _store_uploads(
+def store_uploads(
     questions: List[Dict[str, Any]],
     values: Dict[str, Any],
     user_email: str,
@@ -174,123 +189,66 @@ def _store_uploads(
             values[f"{q_id}_manifest"] = names
 
 
-def _go_to(page: str) -> None:
-    st.session_state.project_workspace_tab = page
-    st.rerun()
-
-
-def render_questionnaire_view(user: Dict, project: Dict) -> None:
-    """Renders the two-step room questionnaire for the active project."""
+def add_room_photos(user: Dict, project: Dict, files: List[Any], saved_now: Dict[str, Any]) -> int:
+    """Stores room photos and appends them to the 'room today' photo list. Returns count saved."""
     user_email = user.get("email", "")
-    user_name = user.get("full_name", "")
-    project_id = project.get("id", "")
     project_number = project.get("project_number", 1)
     project_name = project.get("project_name", "Renovation Project")
-    project_desc = project.get("description", "")
-
-    with st.spinner("Preparing your questions..."):
-        questionnaires = get_or_create_project_questionnaires(
-            user_email=user_email,
-            project_number=project_number,
-            project_name=project_name,
-            project_description=project_desc,
-            user_name=user_name,
+    values: Dict[str, Any] = {"now_photos_upload": files}
+    store_uploads([{"id": "now_photos_upload", "type": "file_upload"}], values,
+                  user_email, project_number, project_name)
+    new_names = values.get("now_photos_upload_manifest") or []
+    if new_names:
+        earlier = [n for n in saved_now.get("now_photos_upload_manifest") or [] if n not in new_names]
+        save_questionnaire_answers(
+            user_email=user_email, project_number=project_number, project_name=project_name,
+            twin_type="now_twin", answers={"now_photos_upload_manifest": earlier + new_names},
+            project_id=project.get("id", ""), project_desc=project.get("description", ""),
+            user_name=user.get("full_name", ""),
         )
-    answers = load_questionnaire_answers(user_email, project_number, project_name, sync_from_s3=True)
+    return len(new_names)
 
-    questions = {t: questionnaires.get(t, {}).get("questions", []) for t in ("now_twin", "dream_twin")}
-    saved = {t: answers.get(t, {}) or {} for t in ("now_twin", "dream_twin")}
 
-    total = sum(len(qs) for qs in questions.values())
-    done = sum(_count_answered(questions[t], saved[t]) for t in questions)
-
-    st.markdown("### Tell us about your room")
-    st.caption("Takes about 2 minutes. Answer what you know and skip the rest. You can change answers any time.")
-    st.progress(done / total if total else 0.0, text=f"{done} of {total} answered")
-
-    flash = st.session_state.pop(f"dc_saved_{project_id}", None)
-
-    step_key = f"dc_step_{project_id}"
-    next_step = st.session_state.pop(f"{step_key}_next", None)
-    if next_step in STEPS:
-        st.session_state[step_key] = next_step
-    if st.session_state.get(step_key) not in STEPS:
-        st.session_state[step_key] = STEPS[0]
-    step = st.segmented_control("Step", STEPS, key=step_key, label_visibility="collapsed") or STEPS[0]
-    twin = TWIN_FOR_STEP[step]
-    twin_qs = questions[twin]
-
+def render_twin_form(
+    user: Dict,
+    project: Dict,
+    twin: str,
+    questions: List[Dict[str, Any]],
+    saved: Dict[str, Any],
+    submit_label: str,
+    saved_message: str,
+) -> None:
+    """Renders one questionnaire as a form and saves it on submit."""
+    project_id = project.get("id", "")
+    flash_key = f"form_saved_{project_id}_{twin}"
+    flash = st.session_state.pop(flash_key, None)
     if flash:
         st.success(flash)
 
-    with st.container(border=True):
-        with st.form(f"dc_form_{twin}", border=False):
-            values = _render_questions(twin_qs, saved[twin], key_prefix=f"dc_{twin}")
-            st.write("")
-            submit_label = "Save and continue →" if twin == "now_twin" else "Save my dream room"
-            submitted = st.form_submit_button(submit_label, type="primary", use_container_width=True)
+    with st.form(f"form_{project_id}_{twin}", border=False):
+        values = _render_questions(questions, saved, key_prefix=f"q_{twin}")
+        st.write("")
+        submitted = st.form_submit_button(submit_label, type="primary")
 
     if submitted:
-        _store_uploads(twin_qs, values, user_email, project_number, project_name)
-        save_questionnaire_answers(
-            user_email=user_email,
-            project_number=project_number,
-            project_name=project_name,
-            twin_type=twin,
-            answers=values,
-            project_id=project_id,
-            project_desc=project_desc,
-            user_name=user_name,
-        )
-        if twin == "now_twin":
-            st.session_state[f"dc_saved_{project_id}"] = "Saved. Now tell us how you'd like the room to be."
-            st.session_state[f"{step_key}_next"] = STEPS[1]
-        else:
-            st.session_state[f"dc_saved_{project_id}"] = "Saved. Your summary and cost estimate are updated."
+        user_email = user.get("email", "")
+        project_number = project.get("project_number", 1)
+        project_name = project.get("project_name", "Renovation Project")
+        with st.spinner("Saving..."):
+            store_uploads(questions, values, user_email, project_number, project_name)
+            # Keep earlier photos when new ones are added through the form.
+            for key, new in list(values.items()):
+                if key.endswith("_manifest"):
+                    values[key] = [n for n in saved.get(key) or [] if n not in new] + new
+            save_questionnaire_answers(
+                user_email=user_email,
+                project_number=project_number,
+                project_name=project_name,
+                twin_type=twin,
+                answers=values,
+                project_id=project_id,
+                project_desc=project.get("description", ""),
+                user_name=user.get("full_name", ""),
+            )
+        st.session_state[flash_key] = saved_message
         st.rerun()
-
-    if twin == "dream_twin":
-        c1, c2 = st.columns(2)
-        with c1:
-            if st.button("See project summary", use_container_width=True, key="dc_to_summary"):
-                _go_to("summary")
-        with c2:
-            if st.button("Preview before and after", use_container_width=True, key="dc_to_before_after"):
-                _go_to("before_after")
-
-
-def render_intake_details(project: Dict) -> None:
-    """Compact, collapsed view of the building details captured when the project was created."""
-    payload = project.get("payload") or {}
-    if not payload and project.get("payload_json"):
-        try:
-            import json
-            payload = json.loads(project["payload_json"])
-        except Exception:
-            payload = {}
-    record = payload.get("project_record", {}) or {}
-    meta = record.get("project_metadata", {}) or {}
-    spatial = record.get("spatial_identification", {}) or {}
-
-    city = meta.get("city") or project.get("city")
-    postal = meta.get("postal_code") or project.get("postal_code")
-    rows: List[tuple] = [
-        ("Address", ", ".join(str(v) for v in (postal, city) if v)),
-        ("State", meta.get("federal_state")),
-        ("Building", meta.get("building_type")),
-        ("Ownership", meta.get("ownership_role")),
-        ("Room use", spatial.get("bedroom_usage")),
-    ]
-    rows = [(k, v) for k, v in rows if v]
-
-    with st.expander("Building details"):
-        if rows:
-            for k, v in rows:
-                st.markdown(f"**{k}:** {v}")
-        else:
-            st.caption("No building details added yet.")
-        if st.button("Edit building details", key="dc_edit_intake"):
-            from state import load_project_into_wizard
-            load_project_into_wizard(project, edit_mode=True)
-            st.session_state.app_view = "create_project"
-            st.rerun()

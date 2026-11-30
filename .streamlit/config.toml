@@ -1,22 +1,25 @@
 [theme]
 base = "light"
-# Primary brand accent (Architectural Navy / Slate)
-primaryColor = "#1E3A5F"
-
-# Main canvas background (Warm Alabaster / Off-White for low eye strain)
-backgroundColor = "#F8FAFC"
-
-# Card, sidebar, and input container background (Crisp White)
+primaryColor = "#0F4C5C"
+backgroundColor = "#F4F3EF"
 secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14232B"
+borderColor = "#E2DFD8"
+linkColor = "#0F4C5C"
+baseRadius = "0.6rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 
-# High-contrast charcoal text
-textColor = "#1E293B"
-
-# Clean sans-serif typography
-font = "sans serif"
+[theme.sidebar]
+backgroundColor = "#0E3442"
+secondaryBackgroundColor = "#174A5B"
+textColor = "#E3ECEF"
+borderColor = "#1E5468"
+primaryColor = "#F0A27E"
 
 [server]
 headless = true
 enableCORS = false
 enableXsrfProtection = true
 
+[client]
+toolbarMode = "minimal"

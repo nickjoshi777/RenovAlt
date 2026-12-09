@@ -215,6 +215,7 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
             project_id=project_id,
             project_desc=project_desc,
             user_name=user_name,
+            project=project,
         )
         st.switch_page(pages["chat"])
 
@@ -389,6 +390,7 @@ def _render_chat_assistant_body(
             project_id=project_id,
             project_desc=project_desc,
             user_name=user_name,
+            project=project,
         )
         st.rerun()
 
@@ -541,6 +543,7 @@ def _render_chat_assistant_body(
                         project_id=project_id,
                         project_desc=project_desc,
                         user_name=user_name,
+                        project=project,
                         audio_file=audio_filename,
                         transcription_file=tx_filename,
                         attachments=processed_attachments,
@@ -574,6 +577,7 @@ def _render_chat_assistant_body(
             project_id=project_id,
             project_desc=project_desc,
             user_name=user_name,
+            project=project,
             attachments=processed_attachments,
         )
         st.rerun()
@@ -612,6 +616,7 @@ def _process_user_message(
     audio_file: str = "",
     transcription_file: str = "",
     attachments: Optional[List[Dict]] = None,
+    project: Optional[Dict] = None,
 ):
     """
     Handles retrieving latest chat history from S3 while the next question is asked,
@@ -680,20 +685,22 @@ def _process_user_message(
                 param_map[p.get("param")] = p.get("value")
 
     # Load questionnaire answers if available
-    q_now = {}
-    q_dream = {}
+    q_answers = {}
     try:
         from services.questionnaire_service import load_questionnaire_answers
-        q_answers = load_questionnaire_answers(user_email, project_number, project_name, sync_from_s3=False)
-        q_now = q_answers.get("now_twin", {})
-        q_dream = q_answers.get("dream_twin", {})
+        q_answers = load_questionnaire_answers(user_email, project_number, project_name, sync_from_s3=False) or {}
     except Exception:
         pass
+    q_now = q_answers.get("now_twin", {})
+    q_dream = q_answers.get("dream_twin", {})
 
-    # Layer 4 Deterministic Engine: Compute Renovation Plan (Delta = Dream - Now)
+    # Layer 4 Deterministic Engine: Compute Renovation Plan (Delta = Dream - Now).
+    # Building facts (ownership role, building age) come from the same source the Plan page uses.
     plan_dict = {}
     try:
+        from services.building_service import engine_metadata, get_building_details
         from services.deterministic_engine import compute_renovation_plan
+        building = get_building_details(project or {}, q_answers)
         plan_obj = compute_renovation_plan(
             now_twin=q_now,
             dream_twin=q_dream,
@@ -701,7 +708,7 @@ def _process_user_message(
                 "project_name": project_name,
                 "project_desc": project_desc,
                 "user_name": user_name,
-                "ownership_role": user.get("ownership_role", "owner_occupier") if isinstance(user, dict) else "owner_occupier",
+                **engine_metadata(building),
             },
         )
         plan_dict = plan_obj.model_dump()

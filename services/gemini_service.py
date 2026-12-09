@@ -785,6 +785,7 @@ def generate_chat_response_stream(
         user_name=user_name,
         api_key=key,
         project_context=project_context,
+        summary_data=summary_data,
     )
     if full_resp:
         yield full_resp

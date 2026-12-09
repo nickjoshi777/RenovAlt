@@ -143,6 +143,30 @@ WORKSPACE_PAGES = [
 # Older tab names still stored in some sessions.
 LEGACY_TABS = {"summary": "plan", "data_collection": "building"}
 
+def _suggestions_for(user_email: str, project: Dict, messages: List[Dict], step: int) -> List[str]:
+    """
+    Before the first message: questions tailored to what the user wrote when creating the project.
+    After that (or if they can't be generated): the general questions for the current journey step.
+    """
+    defaults = SUGGESTIONS.get(step, SUGGESTIONS[3])
+    if messages:
+        return defaults
+    from services.suggestion_service import generate_starter_suggestions, load_starter_suggestions
+
+    args = (user_email, project.get("project_number", 1), project.get("project_name", ""),
+            project.get("description", ""))
+    cached = load_starter_suggestions(*args)
+    if cached:
+        return cached
+    # Projects created before tailored suggestions existed: generate once per session.
+    attempted_key = f"starter_suggestions_tried_{project.get('id', '')}"
+    if st.session_state.get(attempted_key):
+        return defaults
+    st.session_state[attempted_key] = True
+    with busy("Preparing suggestions for your project..."):
+        return generate_starter_suggestions(*args) or defaults
+
+
 def renderers_keys():
     return [key for key, *_ in WORKSPACE_PAGES]
 
@@ -372,7 +396,7 @@ def _render_chat_assistant_body(
     popover_files = None
     suggestion = st.pills(
         "Suggestions",
-        SUGGESTIONS.get(step, SUGGESTIONS[3]),
+        _suggestions_for(user_email, project, messages, step),
         key=f"chat_suggest_{project_id}_{len(messages)}",
         label_visibility="collapsed",
     )

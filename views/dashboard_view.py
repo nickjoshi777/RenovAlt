@@ -116,6 +116,12 @@ def _new_project_form(user):
                 )
         except Exception as err:
             print(f"[PROJECT_CREATION] Questionnaire pre-generation notice: {err}")
+        try:
+            from services.suggestion_service import generate_starter_suggestions
+            with ui.busy("Preparing suggestions for your project..."):
+                generate_starter_suggestions(user_email, new_proj.get("project_number", 1), name, desc)
+        except Exception as err:
+            print(f"[PROJECT_CREATION] Suggestion generation notice: {err}")
         open_project_chat(new_proj, user_email)
         st.rerun()
 

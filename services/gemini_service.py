@@ -438,6 +438,7 @@ def _generate_via_rest(
     system_prompt: str,
     model: str = DEFAULT_MODEL,
     max_output_tokens: int = 2048,
+    timeout: float = 45,
 ) -> str:
     """Direct HTTPS REST call to Google Gemini API (zero external dependencies)."""
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -462,7 +463,7 @@ def _generate_via_rest(
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             resp_data = json.loads(resp.read().decode("utf-8"))
             candidates = resp_data.get("candidates", [])
             if candidates:
@@ -475,7 +476,7 @@ def _generate_via_rest(
         if e.code in [404, 429] and model == DEFAULT_MODEL:
             for fallback in FALLBACK_MODELS:
                 res = _generate_via_rest(api_key, contents, system_prompt, model=fallback,
-                                         max_output_tokens=max_output_tokens)
+                                         max_output_tokens=max_output_tokens, timeout=timeout)
                 if res and not res.startswith("⚠️") and not res.startswith("⏳"):
                     return res
         if e.code == 400:

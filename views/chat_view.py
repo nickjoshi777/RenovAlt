@@ -720,13 +720,14 @@ def _process_user_message(
 
     # Answers to project-specific and user-added questions, keyed by the question text
     # (their ids alone mean nothing to the model).
-    room_details = {}
+    room_details, wishes = {}, {}
     try:
         from services.questionnaire_service import get_or_create_project_questionnaires
         qs = get_or_create_project_questionnaires(user_email, project_number, project_name, project_desc)
-        for q in qs.get("now_twin", {}).get("questions", []):
-            if (q.get("is_ai_generated") or q.get("is_custom")) and q_now.get(q.get("id")) not in (None, "", []):
-                room_details[q.get("question")] = q_now[q.get("id")]
+        for twin_key, saved, target in (("now_twin", q_now, room_details), ("dream_twin", q_dream, wishes)):
+            for q in qs.get(twin_key, {}).get("questions", []):
+                if (q.get("is_ai_generated") or q.get("is_custom")) and saved.get(q.get("id")) not in (None, "", []):
+                    target[q.get("question")] = saved[q.get("id")]
     except Exception as q_err:
         print(f"[CHAT] Room details notice: {q_err}")
 
@@ -788,6 +789,7 @@ def _process_user_message(
             "window_goal": q_dream.get("dream_window_shading_goal"),
             "budget_scope": q_dream.get("dream_budget_scope"),
             "design_answers": q_dream,
+            "wishes_by_question": wishes,
             "status": "In Planning / Advisory",
         },
         "renovation_plan_delta": plan_dict,

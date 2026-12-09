@@ -39,7 +39,7 @@ from services.gemini_service import get_gemini_api_key, DEFAULT_MODEL, _generate
 _S3_ANSWERS_CHECKED: set = set()
 
 # Cap on room-specific AI questions shown per form, to keep the forms short.
-MAX_AI_QUESTIONS = {"now_twin": 3, "dream_twin": 2}
+MAX_AI_QUESTIONS = {"now_twin": 3, "dream_twin": 3}
 
 # What a project is about, detected from its name and description (English and German).
 _TOPIC_KEYWORDS: Dict[str, List[str]] = {
@@ -51,15 +51,29 @@ _TOPIC_KEYWORDS: Dict[str, List[str]] = {
     "walls": ["wall", "paint", "ceiling", "plaster", "wallpaper", "insulat",
               "wand", "wände", "streich", "decke", "tapete", "putz", "dämm"],
     "lighting": ["light", "lamp", "licht", "lampe", "beleuchtung"],
+    "style": ["style", "design", "look", "colour", "color", "cozy", "cosy", "modern", "furniture",
+              "wardrobe", "decor", "stil", "farbe", "gemütlich", "möbel", "schrank", "einricht"],
 }
 
-# Standard "room today" questions that only matter for some kinds of work.
-# Floor area, problems and photos are useful for every project and are always shown.
-OPTIONAL_NOW_QUESTIONS: Dict[str, str] = {
-    "now_floor_covering": "floor",
-    "now_window_glazing": "windows",
-    "now_heating_system": "heating",
-    "now_ceiling_height": "walls",
+# Topics where the look of the room matters (style, colours, inspiration pictures).
+_LOOK_TOPICS = {"floor", "walls", "lighting", "style"}
+
+# Standard questions that only matter for some kinds of work, with the topics that make them relevant.
+# All others (room size, problems, photos; what to renovate, budget, timing, wishes) are always shown.
+OPTIONAL_QUESTIONS: Dict[str, Dict[str, set]] = {
+    "now_twin": {
+        "now_floor_covering": {"floor"},
+        "now_window_glazing": {"windows"},
+        "now_heating_system": {"heating"},
+        "now_ceiling_height": {"walls"},
+    },
+    "dream_twin": {
+        "dream_design_style": _LOOK_TOPICS,
+        "dream_color_palette": _LOOK_TOPICS,
+        "dream_flooring_choice": {"floor"},
+        "dream_lighting_concept": {"lighting"},
+        "dream_inspiration_upload": _LOOK_TOPICS,
+    },
 }
 
 
@@ -68,7 +82,7 @@ def detect_topics(project_name: str, project_description: str = "") -> set:
     return {topic for topic, words in _TOPIC_KEYWORDS.items() if any(w in text for w in words)}
 
 
-def default_hidden_now_questions(project_name: str, project_description: str = "") -> List[str]:
+def default_hidden_questions(twin_type: str, project_name: str, project_description: str = "") -> List[str]:
     """
     Standard questions that look unrelated to what the user wants to change.
     If nothing can be recognised in the description, nothing is hidden.
@@ -76,7 +90,7 @@ def default_hidden_now_questions(project_name: str, project_description: str = "
     topics = detect_topics(project_name, project_description)
     if not topics:
         return []
-    return [qid for qid, topic in OPTIONAL_NOW_QUESTIONS.items() if topic not in topics]
+    return [qid for qid, needs in OPTIONAL_QUESTIONS[twin_type].items() if not (needs & topics)]
 
 
 def _q(qid: str, section: str, question: str, qtype: str, **extra: Any) -> Dict[str, Any]:
@@ -230,7 +244,8 @@ _FALLBACK_ROOM_QUESTIONS: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
 }
 
 
-# "Room today" questions about the current state of what the user wants to change (offline fallback).
+# Offline fallback questions about what the user wants to change: (topic, question).
+# "Room today": the current state of those things.
 _FALLBACK_CHANGE_QUESTIONS = [
     ("floor", _ai_q("now_subfloor_type", "What is under the current floor?", "select",
                     ["Concrete screed", "Wooden boards", "Old tiles", "Not sure"])),
@@ -242,6 +257,20 @@ _FALLBACK_CHANGE_QUESTIONS = [
                        ["One ceiling light", "Several lamps", "Spotlights", "Very little light"])),
     ("heating", _ai_q("now_room_warmth", "Does the room warm up well?", "select",
                       ["Yes", "Slowly", "Never really warm"])),
+]
+
+# "What to change": the result they want for those things.
+_FALLBACK_DREAM_CHANGE_QUESTIONS = [
+    ("windows", _ai_q("dream_window_type", "What should the new windows be like?", "multiselect",
+                      ["Triple-glazed", "Better sound insulation", "Built-in blinds", "Not sure — advise me"])),
+    ("heating", _ai_q("dream_heating_goal", "What should change about the warmth?", "multiselect",
+                      ["New radiator", "Underfloor heating", "Better insulation", "Not sure — advise me"])),
+    ("walls", _ai_q("dream_wall_finish", "How should the walls be finished?", "select",
+                    ["Fresh paint", "New plaster and paint", "Wallpaper", "Wood panels"])),
+    ("floor", _ai_q("dream_floor_extras", "Anything extra with the new floor?", "multiselect",
+                    ["Quieter footsteps", "Underfloor heating", "New skirting boards", "Nothing extra"])),
+    ("lighting", _ai_q("dream_light_places", "Where do you need better light?", "multiselect",
+                       ["Ceiling", "By the bed or mirror", "Desk or work area", "Inside wardrobe"])),
 ]
 
 
@@ -269,6 +298,8 @@ def get_fallback_questionnaires(
     topics = detect_topics(project_name, project_description)
     now_qs = [dict(q) for topic, q in _FALLBACK_CHANGE_QUESTIONS if topic in topics]
     now_qs = now_qs[:MAX_AI_QUESTIONS["now_twin"]] or [dict(q) for q in room_qs["now"]]
+    dream_qs = [dict(q) for topic, q in _FALLBACK_DREAM_CHANGE_QUESTIONS if topic in topics]
+    dream_qs = dream_qs[:MAX_AI_QUESTIONS["dream_twin"]] or [dict(q) for q in room_qs["dream"]]
 
     return {
         "project_name": project_name,
@@ -277,11 +308,12 @@ def get_fallback_questionnaires(
         "now_twin": {
             "title": "Your room today",
             "questions": get_static_nowtwin_questions() + now_qs,
-            "auto_hidden_ids": default_hidden_now_questions(project_name, project_description),
+            "auto_hidden_ids": default_hidden_questions("now_twin", project_name, project_description),
         },
         "dream_twin": {
             "title": "Your dream room",
-            "questions": get_static_dreamtwin_questions() + [dict(q) for q in room_qs["dream"]],
+            "questions": get_static_dreamtwin_questions() + dream_qs,
+            "auto_hidden_ids": default_hidden_questions("dream_twin", project_name, project_description),
         },
     }
 
@@ -316,11 +348,17 @@ Add only the few extra questions that are truly specific to THIS project and not
 1. NowTwin AI-Generated Questions (2 or 3 questions) about the CURRENT condition of the exact
    things the homeowner wants to change (e.g. for new floor tiles: what is under the current floor;
    for new windows: how old the windows are). Every question must relate to their description.
-2. DreamTwin AI-Generated Questions (exactly 2 questions) about how they want it to be.
+2. DreamTwin AI-Generated Questions (2 or 3 questions) about the RESULT they want for the exact
+   things they want to change (e.g. for new windows: what the new windows should do; for brighter
+   lighting: where they need more light). Every question must relate to their description.
 3. now_relevant_standard_ids: which of these optional standard questions matter for THIS project:
    "now_floor_covering" (current floor), "now_window_glazing" (current windows),
    "now_heating_system" (current heating), "now_ceiling_height" (needed for wall and ceiling work).
    Leave out the ones unrelated to what they want to change.
+4. dream_relevant_standard_ids: the same for these optional "what to change" questions:
+   "dream_design_style" (style), "dream_color_palette" (colours), "dream_flooring_choice" (new floor),
+   "dream_lighting_concept" (new lighting), "dream_inspiration_upload" (inspiration pictures).
+   Leave out the ones unrelated to what they want to change (e.g. style for a heating-only project).
 
 Rules:
 - Plain everyday language a homeowner understands. No DIN norms, no German technical terms, no jargon.
@@ -333,6 +371,7 @@ IMPORTANT: Do NOT supply default or prefilled values as user answers. "default" 
 Return ONLY raw JSON with this exact schema:
 {{
   "now_relevant_standard_ids": ["now_floor_covering"],
+  "dream_relevant_standard_ids": ["dream_flooring_choice"],
   "now_ai_questions": [
     {{
       "id": "now_ai_1",
@@ -373,6 +412,8 @@ Return ONLY raw JSON with this exact schema:
             model=DEFAULT_MODEL,
             # Thinking models spend part of the limit before answering; the JSON needs room.
             max_output_tokens=8192,
+            # Runs while the user waits on "Create project"; the keyword fallback is used after this.
+            timeout=20,
         )
 
         clean_text = raw_text.strip()
@@ -395,11 +436,14 @@ Return ONLY raw JSON with this exact schema:
                 q["is_ai_generated"] = True
                 q["default"] = None
 
-            relevant = parsed.get("now_relevant_standard_ids")
-            if isinstance(relevant, list):
-                auto_hidden = [qid for qid in OPTIONAL_NOW_QUESTIONS if qid not in relevant]
-            else:
-                auto_hidden = default_hidden_now_questions(project_name, project_description)
+            auto_hidden = {}
+            for twin_key, field in (("now_twin", "now_relevant_standard_ids"),
+                                    ("dream_twin", "dream_relevant_standard_ids")):
+                relevant = parsed.get(field)
+                if isinstance(relevant, list):
+                    auto_hidden[twin_key] = [qid for qid in OPTIONAL_QUESTIONS[twin_key] if qid not in relevant]
+                else:
+                    auto_hidden[twin_key] = default_hidden_questions(twin_key, project_name, project_description)
 
             return {
                 "project_name": project_name,
@@ -408,11 +452,12 @@ Return ONLY raw JSON with this exact schema:
                 "now_twin": {
                     "title": "Your room today",
                     "questions": get_static_nowtwin_questions() + now_ai_list,
-                    "auto_hidden_ids": auto_hidden,
+                    "auto_hidden_ids": auto_hidden["now_twin"],
                 },
                 "dream_twin": {
                     "title": "Your dream room",
                     "questions": get_static_dreamtwin_questions() + dream_ai_list,
+                    "auto_hidden_ids": auto_hidden["dream_twin"],
                 },
             }
     except Exception as exc:
@@ -454,8 +499,9 @@ def get_or_create_project_questionnaires(
             ai_qs = [q for q in cached if q.get("is_ai_generated")]
             custom_qs = [q for q in cached if q.get("is_custom")]
             twin["questions"] = std_fn() + ai_qs[:MAX_AI_QUESTIONS[twin_key]] + custom_qs
-        if "auto_hidden_ids" not in data["now_twin"]:
-            data["now_twin"]["auto_hidden_ids"] = default_hidden_now_questions(project_name, project_description)
+        for twin_key in ("now_twin", "dream_twin"):
+            if "auto_hidden_ids" not in data[twin_key]:
+                data[twin_key]["auto_hidden_ids"] = default_hidden_questions(twin_key, project_name, project_description)
         return data
 
     # 1. Local Cache check (unless force_regenerate)

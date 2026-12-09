@@ -14,7 +14,7 @@ from services.building_service import FIELDS, format_value, get_building_details
 from services.documents_service import MEASURE_LABELS, load_documents
 from services.plan_service import Plan, build_plan
 from views import ui
-from views.questionnaire_view import count_answered, load_forms, render_twin_form
+from views.questionnaire_view import count_answered, load_forms, render_question_editor, render_twin_form
 
 FUNDING_FOOTER = "Funding: BEG EM 15 % grant, windows need Uw 0.95 or better · Legal limit: GModG Annex 7 · Average German prices"
 
@@ -168,6 +168,10 @@ def render_plan_view(user: Dict, project: Dict) -> None:
     answered = count_answered(questions["dream_twin"], dream)
     with st.expander(f"What do you want to change? · {answered} of {len(questions['dream_twin'])} answered",
                      expanded=not has_plan):
+        _, edit_col = st.columns([0.75, 0.25])
+        with edit_col:
+            with st.popover("Edit questions", icon=":material/tune:", use_container_width=True):
+                render_question_editor(user, project, "dream_twin", dream)
         render_twin_form(
             user, project, "dream_twin", questions["dream_twin"], dream,
             submit_label="Update my plan",

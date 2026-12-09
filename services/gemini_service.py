@@ -11,7 +11,7 @@ import os
 import re
 import urllib.error
 import urllib.request
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 try:
     import streamlit as st
@@ -798,6 +798,14 @@ _MIN_AUDIO_BYTES = 1000
 # A 16-bit WAV whose loudest sample stays under this (~ -36 dBFS) is treated as silent.
 _SILENCE_PEAK = 500
 
+# What the user sees when a voice message can't be transcribed.
+VOICE_MSG_NO_SPEECH = "I couldn't hear anything clearly. Check that your microphone is on and not muted, then try again."
+VOICE_MSG_NO_KEY = "Voice messages aren't set up yet (no Gemini API key). Please type your message instead."
+VOICE_MSG_KEY_REJECTED = "Voice messages aren't working right now: the Gemini API key was rejected. Please type your message instead."
+VOICE_MSG_BAD_AUDIO = "This recording couldn't be processed. Please record again, or type your message."
+VOICE_MSG_QUOTA = "The voice service has reached its usage limit. Wait a minute and try again, or type your message."
+VOICE_MSG_UNAVAILABLE = "The voice service didn't respond. Please try again, or type your message."
+
 
 def _wav_is_silent(audio_bytes: bytes) -> bool:
     """
@@ -823,19 +831,20 @@ def _wav_is_silent(audio_bytes: bytes) -> bool:
     return not samples or max(abs(s) for s in samples) < _SILENCE_PEAK
 
 
-def transcribe_audio_prompt(
+def transcribe_audio(
     audio_bytes: bytes,
     mime_type: str = "audio/wav",
     api_key: Optional[str] = None,
-) -> str:
+) -> Tuple[str, str]:
     """
     Transcribes a user's voice prompt into text using Google Gemini multimodal audio reasoning.
     Supports audio/wav, audio/mp3, audio/webm, audio/ogg, audio/aac, audio/m4a.
-    Returns "" when the recording holds no clear speech or transcription fails (the reason is logged).
+    Returns (transcript, problem). On success problem is "". On failure transcript is ""
+    and problem is a VOICE_MSG_* sentence to show the user (details are logged).
     """
     if not audio_bytes or len(audio_bytes) < _MIN_AUDIO_BYTES:
         print(f"[TRANSCRIBE] Skipped: recording too short ({len(audio_bytes or b'')} bytes).")
-        return ""
+        return "", VOICE_MSG_NO_SPEECH
 
     # Normalize mime_type
     clean_mime = (mime_type or "audio/wav").split(";")[0].strip().lower()
@@ -855,12 +864,12 @@ def transcribe_audio_prompt(
     # Silent audio makes the model invent a plausible question, so never send it.
     if clean_mime == "audio/wav" and _wav_is_silent(audio_bytes):
         print("[TRANSCRIBE] Skipped: recording is silent (check the microphone).")
-        return ""
+        return "", VOICE_MSG_NO_SPEECH
 
     key = api_key or get_gemini_api_key()
     if not key:
         print("[TRANSCRIBE] Skipped: no Gemini API key configured.")
-        return ""
+        return "", VOICE_MSG_NO_KEY
 
     instruction = (
         "You are an expert bilingual speech-to-text transcriber for RenovAIte Germany. "
@@ -898,6 +907,7 @@ def transcribe_audio_prompt(
 
     # The user waits on a spinner, so cap the total time across all models.
     deadline = time.monotonic() + 60
+    problem = VOICE_MSG_UNAVAILABLE
     for model in [DEFAULT_MODEL, *FALLBACK_MODELS]:
         remaining = deadline - time.monotonic()
         if remaining < 5:
@@ -914,10 +924,15 @@ def transcribe_audio_prompt(
             with urllib.request.urlopen(req, timeout=min(45, remaining)) as resp:
                 resp_data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="ignore")[:200]
-            print(f"[TRANSCRIBE] {model} failed: HTTP {e.code} {body}")
-            if e.code in (400, 401, 403):
-                return ""  # bad key or request: other models would fail the same way
+            body = e.read().decode("utf-8", errors="ignore")
+            print(f"[TRANSCRIBE] {model} failed: HTTP {e.code} {body[:200]}")
+            # Bad key or request: other models would fail the same way.
+            if e.code in (401, 403) or (e.code == 400 and "api key" in body.lower()):
+                return "", VOICE_MSG_KEY_REJECTED
+            if e.code == 400:
+                return "", VOICE_MSG_BAD_AUDIO
+            if e.code == 429:
+                problem = VOICE_MSG_QUOTA
             continue  # 404 (model gone), 429 (quota), 5xx: try the next model
         except Exception as e:
             print(f"[TRANSCRIBE] {model} failed: {type(e).__name__}: {e}")
@@ -929,10 +944,11 @@ def transcribe_audio_prompt(
         if not text:
             reason = candidates[0].get("finishReason") if candidates else resp_data.get("promptFeedback")
             print(f"[TRANSCRIBE] {model} returned no text ({reason}).")
-            return ""
+            return "", VOICE_MSG_UNAVAILABLE
         if NO_SPEECH_MARKER.strip("[]") in text.upper():
             print("[TRANSCRIBE] No clear speech in the recording.")
-            return ""
-        return text
+            return "", VOICE_MSG_NO_SPEECH
+        return text, ""
 
-    return ""
+    return "", problem
+

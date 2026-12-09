@@ -23,7 +23,7 @@ from services.chat_service import (
 from services.gemini_service import (
     generate_chat_response,
     generate_chat_response_stream,
-    transcribe_audio_prompt,
+    transcribe_audio,
     clean_response_metadata,
 )
 from services.s3_storage_service import (
@@ -510,7 +510,7 @@ def _render_chat_assistant_body(
                     )
 
                 with busy("Transcribing your voice message..."):
-                    transcribed_text = transcribe_audio_prompt(
+                    transcribed_text, voice_problem = transcribe_audio(
                         audio_bytes=audio_bytes,
                         mime_type=audio_mime,
                     )
@@ -550,7 +550,7 @@ def _render_chat_assistant_body(
                     )
                     st.rerun()
                 else:
-                    st.warning("I couldn't hear anything clearly. Please try again a little closer to the microphone.")
+                    st.warning(voice_problem)
 
     # -------------------------------------------------------------
     # Text Handling: Standard Text Prompt Input + Attachments

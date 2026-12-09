@@ -791,6 +791,38 @@ def generate_chat_response_stream(
         yield full_resp
 
 
+# Transcription returns this when the recording holds no clear speech.
+NO_SPEECH_MARKER = "[NO_SPEECH]"
+# Shorter recordings cannot contain a spoken word (~30 ms of 16 kHz audio).
+_MIN_AUDIO_BYTES = 1000
+# A 16-bit WAV whose loudest sample stays under this (~ -36 dBFS) is treated as silent.
+_SILENCE_PEAK = 500
+
+
+def _wav_is_silent(audio_bytes: bytes) -> bool:
+    """
+    True when a 16-bit PCM WAV recording has no audible sound (e.g. a muted or blocked mic).
+    Returns False for anything it cannot read, so other formats are left to the model.
+    """
+    import array
+    import io
+    import sys
+    import wave
+
+    try:
+        with wave.open(io.BytesIO(audio_bytes)) as wav:
+            if wav.getsampwidth() != 2:
+                return False
+            frames = wav.readframes(wav.getnframes())
+    except Exception:
+        return False
+    samples = array.array("h")
+    samples.frombytes(frames[: len(frames) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    return not samples or max(abs(s) for s in samples) < _SILENCE_PEAK
+
+
 def transcribe_audio_prompt(
     audio_bytes: bytes,
     mime_type: str = "audio/wav",
@@ -799,15 +831,11 @@ def transcribe_audio_prompt(
     """
     Transcribes a user's voice prompt into text using Google Gemini multimodal audio reasoning.
     Supports audio/wav, audio/mp3, audio/webm, audio/ogg, audio/aac, audio/m4a.
+    Returns "" when the recording holds no clear speech or transcription fails (the reason is logged).
     """
-    if not audio_bytes:
+    if not audio_bytes or len(audio_bytes) < _MIN_AUDIO_BYTES:
+        print(f"[TRANSCRIBE] Skipped: recording too short ({len(audio_bytes or b'')} bytes).")
         return ""
-
-    key = api_key or get_gemini_api_key()
-    if not key:
-        return ""
-
-    b64_audio = base64.b64encode(audio_bytes).decode("utf-8")
 
     # Normalize mime_type
     clean_mime = (mime_type or "audio/wav").split(";")[0].strip().lower()
@@ -824,13 +852,23 @@ def transcribe_audio_prompt(
     elif "m4a" in clean_mime or "mp4" in clean_mime:
         clean_mime = "audio/mp4"
 
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{DEFAULT_MODEL}:generateContent?key={key}"
+    # Silent audio makes the model invent a plausible question, so never send it.
+    if clean_mime == "audio/wav" and _wav_is_silent(audio_bytes):
+        print("[TRANSCRIBE] Skipped: recording is silent (check the microphone).")
+        return ""
+
+    key = api_key or get_gemini_api_key()
+    if not key:
+        print("[TRANSCRIBE] Skipped: no Gemini API key configured.")
+        return ""
 
     instruction = (
         "You are an expert bilingual speech-to-text transcriber for RenovAIte Germany. "
         "Listen to the user's recorded audio prompt and transcribe the spoken words accurately "
         "in the spoken language (German or English). "
         "Do not answer the question, do not add introductory phrases, quotation marks, or explanations. "
+        f"If the recording contains no clearly spoken words (silence, noise, or unintelligible audio), "
+        f"output exactly {NO_SPEECH_MARKER} and nothing else. Never guess or invent words. "
         "Output ONLY the raw transcription."
     )
 
@@ -843,7 +881,7 @@ def transcribe_audio_prompt(
                     {
                         "inline_data": {
                             "mime_type": clean_mime,
-                            "data": b64_audio,
+                            "data": base64.b64encode(audio_bytes).decode("utf-8"),
                         }
                     },
                 ],
@@ -854,41 +892,47 @@ def transcribe_audio_prompt(
             "maxOutputTokens": 1024,
         },
     }
-
     req_bytes = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        endpoint,
-        data=req_bytes,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
 
-    try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-            candidates = resp_data.get("candidates", [])
-            if candidates:
-                parts = candidates[0].get("content", {}).get("parts", [])
-                if parts and "text" in parts[0]:
-                    return parts[0]["text"].strip()
-    except Exception:
-        # Retry with FALLBACK_MODEL if needed
+    import time
+
+    # The user waits on a spinner, so cap the total time across all models.
+    deadline = time.monotonic() + 60
+    for model in [DEFAULT_MODEL, *FALLBACK_MODELS]:
+        remaining = deadline - time.monotonic()
+        if remaining < 5:
+            print("[TRANSCRIBE] Gave up: no model answered within 60 s.")
+            break
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+        req = urllib.request.Request(
+            endpoint,
+            data=req_bytes,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
         try:
-            fb_endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{FALLBACK_MODEL}:generateContent?key={key}"
-            req_fb = urllib.request.Request(
-                fb_endpoint,
-                data=req_bytes,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req_fb, timeout=45) as resp_fb:
-                resp_data = json.loads(resp_fb.read().decode("utf-8"))
-                candidates = resp_data.get("candidates", [])
-                if candidates:
-                    parts = candidates[0].get("content", {}).get("parts", [])
-                    if parts and "text" in parts[0]:
-                        return parts[0]["text"].strip()
-        except Exception:
-            pass
+            with urllib.request.urlopen(req, timeout=min(45, remaining)) as resp:
+                resp_data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="ignore")[:200]
+            print(f"[TRANSCRIBE] {model} failed: HTTP {e.code} {body}")
+            if e.code in (400, 401, 403):
+                return ""  # bad key or request: other models would fail the same way
+            continue  # 404 (model gone), 429 (quota), 5xx: try the next model
+        except Exception as e:
+            print(f"[TRANSCRIBE] {model} failed: {type(e).__name__}: {e}")
+            continue
+
+        candidates = resp_data.get("candidates", [])
+        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+        text = parts[0].get("text", "").strip() if parts else ""
+        if not text:
+            reason = candidates[0].get("finishReason") if candidates else resp_data.get("promptFeedback")
+            print(f"[TRANSCRIBE] {model} returned no text ({reason}).")
+            return ""
+        if NO_SPEECH_MARKER.strip("[]") in text.upper():
+            print("[TRANSCRIBE] No clear speech in the recording.")
+            return ""
+        return text
 
     return ""

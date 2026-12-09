@@ -17,7 +17,11 @@ import streamlit as st
 from services.chat_service import save_attachment_locally
 from services.questionnaire_service import (
     get_or_create_project_questionnaires,
+    has_answer,
+    is_question_shown,
     load_questionnaire_answers,
+    make_custom_question,
+    save_question_setup,
     save_questionnaire_answers,
 )
 from services.s3_storage_service import save_attachment_to_s3
@@ -28,28 +32,70 @@ PILL_MAX_OPTIONS = 8
 PILL_MAX_LABEL = 40
 
 
-def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
-    """Returns ({twin: questions}, all saved answers) for the project."""
+def _load_questionnaires(user: Dict, project: Dict) -> Dict[str, Any]:
     with busy("Preparing your questions..."):
-        questionnaires = get_or_create_project_questionnaires(
+        return get_or_create_project_questionnaires(
             user_email=user.get("email", ""),
             project_number=project.get("project_number", 1),
             project_name=project.get("project_name", "Renovation Project"),
             project_description=project.get("description", ""),
             user_name=user.get("full_name", ""),
         )
+
+
+def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
+    """Returns ({twin: questions the user should see}, all saved answers) for the project."""
+    questionnaires = _load_questionnaires(user, project)
     answers = load_questionnaire_answers(
         user.get("email", ""), project.get("project_number", 1),
         project.get("project_name", "Renovation Project"), sync_from_s3=True,
     )
-    questions = {t: questionnaires.get(t, {}).get("questions", []) for t in ("now_twin", "dream_twin")}
+    questions = {}
+    for t in ("now_twin", "dream_twin"):
+        twin_data = questionnaires.get(t, {})
+        saved = answers.get(t) or {}
+        questions[t] = [q for q in twin_data.get("questions", []) if is_question_shown(q, twin_data, saved)]
     return questions, answers
 
 
 def is_answered(q: Dict[str, Any], saved: Dict[str, Any]) -> bool:
-    if q.get("type") == "file_upload":
-        return bool(saved.get(f"{q.get('id')}_manifest"))
-    return saved.get(q.get("id")) not in (None, "", [])
+    return has_answer(q, saved)
+
+
+def render_question_editor(user: Dict, project: Dict, twin: str, saved: Dict[str, Any]) -> None:
+    """Lets the user untick questions they don't need, bring hidden ones back, and add their own."""
+    project_id = project.get("id", "")
+    twin_data = _load_questionnaires(user, project).get(twin, {})
+    questions = twin_data.get("questions", [])
+
+    with st.form(f"edit_questions_{project_id}_{twin}", border=False):
+        st.markdown("**Which questions should we ask?**")
+        st.caption("Untick a question to remove it. Questions that don't seem to fit your project "
+                   "start unticked; tick them to bring them back.")
+        shown_ids = []
+        section = None
+        for q in questions:
+            if q.get("section") != section:
+                section = q.get("section")
+                st.caption(section or "About this room")
+            ticked = is_question_shown(q, twin_data, saved)
+            label = q.get("question", "Question") + ("  ·  added by you" if q.get("is_custom") else "")
+            if st.checkbox(label, value=ticked, key=f"qe_{project_id}_{twin}_{q.get('id')}_{int(ticked)}"):
+                shown_ids.append(q.get("id"))
+        new_text = st.text_input("Add your own question", placeholder="e.g. Are any wall tiles cracked?",
+                                 key=f"qe_new_{project_id}_{twin}")
+        if st.form_submit_button("Save questions", type="primary"):
+            custom = [q for q in questions if q.get("is_custom") and q.get("id") in shown_ids]
+            if new_text.strip():
+                custom.append(make_custom_question(twin, new_text))
+            save_question_setup(
+                user.get("email", ""), project.get("project_number", 1),
+                project.get("project_name", "Renovation Project"), twin,
+                shown_ids=shown_ids, custom_questions=custom,
+                project_description=project.get("description", ""),
+            )
+            st.session_state[f"form_saved_{project_id}_{twin}"] = "Questions updated."
+            st.rerun()
 
 
 def count_answered(questions: List[Dict[str, Any]], saved: Dict[str, Any]) -> int:

@@ -16,6 +16,7 @@ Persists questionnaires and answers locally in JSON format and syncs them with A
 import json
 import os
 import re
+import uuid
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
 
@@ -38,7 +39,44 @@ from services.gemini_service import get_gemini_api_key, DEFAULT_MODEL, _generate
 _S3_ANSWERS_CHECKED: set = set()
 
 # Cap on room-specific AI questions shown per form, to keep the forms short.
-MAX_AI_QUESTIONS = {"now_twin": 1, "dream_twin": 2}
+MAX_AI_QUESTIONS = {"now_twin": 3, "dream_twin": 2}
+
+# What a project is about, detected from its name and description (English and German).
+_TOPIC_KEYWORDS: Dict[str, List[str]] = {
+    "floor": ["floor", "tile", "tiling", "parquet", "laminate", "vinyl", "carpet", "linoleum",
+              "boden", "fliese", "parkett", "laminat", "teppich", "dielen"],
+    "windows": ["window", "glazing", "draft", "draught", "fenster", "verglasung", "zugluft"],
+    "heating": ["heat", "radiator", "warm", "cold", "insulat", "energy",
+                "heiz", "dämm", "kalt", "energie"],
+    "walls": ["wall", "paint", "ceiling", "plaster", "wallpaper", "insulat",
+              "wand", "wände", "streich", "decke", "tapete", "putz", "dämm"],
+    "lighting": ["light", "lamp", "licht", "lampe", "beleuchtung"],
+}
+
+# Standard "room today" questions that only matter for some kinds of work.
+# Floor area, problems and photos are useful for every project and are always shown.
+OPTIONAL_NOW_QUESTIONS: Dict[str, str] = {
+    "now_floor_covering": "floor",
+    "now_window_glazing": "windows",
+    "now_heating_system": "heating",
+    "now_ceiling_height": "walls",
+}
+
+
+def detect_topics(project_name: str, project_description: str = "") -> set:
+    text = f"{project_name} {project_description}".lower()
+    return {topic for topic, words in _TOPIC_KEYWORDS.items() if any(w in text for w in words)}
+
+
+def default_hidden_now_questions(project_name: str, project_description: str = "") -> List[str]:
+    """
+    Standard questions that look unrelated to what the user wants to change.
+    If nothing can be recognised in the description, nothing is hidden.
+    """
+    topics = detect_topics(project_name, project_description)
+    if not topics:
+        return []
+    return [qid for qid, topic in OPTIONAL_NOW_QUESTIONS.items() if topic not in topics]
 
 
 def _q(qid: str, section: str, question: str, qtype: str, **extra: Any) -> Dict[str, Any]:
@@ -192,6 +230,21 @@ _FALLBACK_ROOM_QUESTIONS: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
 }
 
 
+# "Room today" questions about the current state of what the user wants to change (offline fallback).
+_FALLBACK_CHANGE_QUESTIONS = [
+    ("floor", _ai_q("now_subfloor_type", "What is under the current floor?", "select",
+                    ["Concrete screed", "Wooden boards", "Old tiles", "Not sure"])),
+    ("windows", _ai_q("now_window_age", "How old are the windows?", "select",
+                      ["Under 10 years", "10 – 25 years", "Over 25 years", "Not sure"])),
+    ("walls", _ai_q("now_wall_finish", "What are the walls like now?", "select",
+                    ["Painted plaster", "Wallpaper", "Tiles", "Wood panels", "Not sure"])),
+    ("lighting", _ai_q("now_lighting_today", "What lighting is there now?", "select",
+                       ["One ceiling light", "Several lamps", "Spotlights", "Very little light"])),
+    ("heating", _ai_q("now_room_warmth", "Does the room warm up well?", "select",
+                      ["Yes", "Slowly", "Never really warm"])),
+]
+
+
 def get_fallback_questionnaires(
     project_name: str,
     project_description: str = "",
@@ -212,13 +265,19 @@ def get_fallback_questionnaires(
     profile = next((k for k, words in keywords.items() if any(w in p_lower for w in words)), "bedroom")
     room_qs = _FALLBACK_ROOM_QUESTIONS[profile]
 
+    # "Room today" questions about the things the user wants to change, else one about the room type.
+    topics = detect_topics(project_name, project_description)
+    now_qs = [dict(q) for topic, q in _FALLBACK_CHANGE_QUESTIONS if topic in topics]
+    now_qs = now_qs[:MAX_AI_QUESTIONS["now_twin"]] or [dict(q) for q in room_qs["now"]]
+
     return {
         "project_name": project_name,
         "project_description": project_description,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "now_twin": {
             "title": "Your room today",
-            "questions": get_static_nowtwin_questions() + [dict(q) for q in room_qs["now"]],
+            "questions": get_static_nowtwin_questions() + now_qs,
+            "auto_hidden_ids": default_hidden_now_questions(project_name, project_description),
         },
         "dream_twin": {
             "title": "Your dream room",
@@ -252,10 +311,16 @@ Client: "{user_name or 'Homeowner'}"
 Task: We already ask the homeowner a short, simple form (room size, current floor,
 windows, heating, problems, photos; and for the dream room: what to renovate, style,
 colours, flooring, lighting, budget, timeline, things to keep, other wishes).
-Add only the few extra questions that are truly specific to THIS room and not covered above.
+Add only the few extra questions that are truly specific to THIS project and not covered above.
 
-1. NowTwin AI-Generated Questions (exactly 1 question) about the room as it is today.
+1. NowTwin AI-Generated Questions (2 or 3 questions) about the CURRENT condition of the exact
+   things the homeowner wants to change (e.g. for new floor tiles: what is under the current floor;
+   for new windows: how old the windows are). Every question must relate to their description.
 2. DreamTwin AI-Generated Questions (exactly 2 questions) about how they want it to be.
+3. now_relevant_standard_ids: which of these optional standard questions matter for THIS project:
+   "now_floor_covering" (current floor), "now_window_glazing" (current windows),
+   "now_heating_system" (current heating), "now_ceiling_height" (needed for wall and ceiling work).
+   Leave out the ones unrelated to what they want to change.
 
 Rules:
 - Plain everyday language a homeowner understands. No DIN norms, no German technical terms, no jargon.
@@ -267,6 +332,7 @@ IMPORTANT: Do NOT supply default or prefilled values as user answers. "default" 
 
 Return ONLY raw JSON with this exact schema:
 {{
+  "now_relevant_standard_ids": ["now_floor_covering"],
   "now_ai_questions": [
     {{
       "id": "now_ai_1",
@@ -305,6 +371,8 @@ Return ONLY raw JSON with this exact schema:
             contents=[{"role": "user", "parts": [{"text": prompt}]}],
             system_prompt="You are a Lead German Architectural Digital Twin Engine. Output only strictly valid JSON matching the requested schema.",
             model=DEFAULT_MODEL,
+            # Thinking models spend part of the limit before answering; the JSON needs room.
+            max_output_tokens=8192,
         )
 
         clean_text = raw_text.strip()
@@ -327,6 +395,12 @@ Return ONLY raw JSON with this exact schema:
                 q["is_ai_generated"] = True
                 q["default"] = None
 
+            relevant = parsed.get("now_relevant_standard_ids")
+            if isinstance(relevant, list):
+                auto_hidden = [qid for qid in OPTIONAL_NOW_QUESTIONS if qid not in relevant]
+            else:
+                auto_hidden = default_hidden_now_questions(project_name, project_description)
+
             return {
                 "project_name": project_name,
                 "project_description": project_description,
@@ -334,6 +408,7 @@ Return ONLY raw JSON with this exact schema:
                 "now_twin": {
                     "title": "Your room today",
                     "questions": get_static_nowtwin_questions() + now_ai_list,
+                    "auto_hidden_ids": auto_hidden,
                 },
                 "dream_twin": {
                     "title": "Your dream room",
@@ -364,8 +439,9 @@ def get_or_create_project_questionnaires(
     def _ensure_standard_questions_present(data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Rebuilds each twin as: current standard questions + at most
-        MAX_AI_QUESTIONS AI questions. Older cached files carried a much longer
-        standard list; those retired questions are dropped here.
+        MAX_AI_QUESTIONS AI questions + the user's own questions. Older cached files
+        carried a much longer standard list; those retired questions are dropped here.
+        Older files also lack auto_hidden_ids; those get the keyword-based default.
         """
         if not isinstance(data, dict):
             return data
@@ -376,7 +452,10 @@ def get_or_create_project_questionnaires(
             twin = data.setdefault(twin_key, {})
             cached = [q for q in twin.get("questions", []) if isinstance(q, dict)]
             ai_qs = [q for q in cached if q.get("is_ai_generated")]
-            twin["questions"] = std_fn() + ai_qs[:MAX_AI_QUESTIONS[twin_key]]
+            custom_qs = [q for q in cached if q.get("is_custom")]
+            twin["questions"] = std_fn() + ai_qs[:MAX_AI_QUESTIONS[twin_key]] + custom_qs
+        if "auto_hidden_ids" not in data["now_twin"]:
+            data["now_twin"]["auto_hidden_ids"] = default_hidden_now_questions(project_name, project_description)
         return data
 
     # 1. Local Cache check (unless force_regenerate)
@@ -424,6 +503,72 @@ def get_or_create_project_questionnaires(
         print(f"[QUESTIONNAIRE] S3 sync notice: {s3_sync_err}")
 
     return generated
+
+
+def has_answer(q: Dict[str, Any], answers: Dict[str, Any]) -> bool:
+    if q.get("type") == "file_upload":
+        return bool(answers.get(f"{q.get('id')}_manifest"))
+    return answers.get(q.get("id")) not in (None, "", [])
+
+
+def is_question_shown(q: Dict[str, Any], twin_data: Dict[str, Any], answers: Dict[str, Any]) -> bool:
+    """
+    Removed by the user: hidden. Judged unrelated to the project: hidden unless the user
+    kept it or already answered it. Everything else: shown.
+    """
+    qid = q.get("id")
+    if qid in (twin_data.get("removed_ids") or []):
+        return False
+    if qid in (twin_data.get("auto_hidden_ids") or []) and qid not in (twin_data.get("kept_ids") or []):
+        return has_answer(q, answers)
+    return True
+
+
+def make_custom_question(twin_type: str, text: str) -> Dict[str, Any]:
+    """A question the user added themselves, answered with free text."""
+    prefix = "now" if twin_type == "now_twin" else "dream"
+    return {
+        "id": f"{prefix}_custom_{uuid.uuid4().hex[:8]}",
+        "section": "Your own details",
+        "question": " ".join(text.split())[:120],
+        "type": "text",
+        "placeholder": "Your answer",
+        "required": False,
+        "is_custom": True,
+        "is_ai_generated": False,
+        "default": None,
+    }
+
+
+def save_question_setup(
+    user_email: str,
+    project_number: int,
+    project_name: str,
+    twin_type: str,
+    shown_ids: List[str],
+    custom_questions: List[Dict[str, Any]],
+    project_description: str = "",
+) -> Dict[str, Any]:
+    """
+    Stores which questions the user wants to see (locally and in S3).
+    shown_ids lists every question left ticked; custom_questions replaces the user's own questions.
+    """
+    data = get_or_create_project_questionnaires(user_email, project_number, project_name, project_description)
+    twin = data[twin_type]
+    auto_hidden = set(twin.get("auto_hidden_ids") or [])
+    all_ids = [q.get("id") for q in twin.get("questions", []) if not q.get("is_custom")]
+    twin["removed_ids"] = [qid for qid in all_ids if qid not in shown_ids]
+    twin["kept_ids"] = [qid for qid in all_ids if qid in shown_ids and qid in auto_hidden]
+    twin["questions"] = [q for q in twin.get("questions", []) if not q.get("is_custom")] + custom_questions
+
+    q_path = get_project_questionnaires_path(user_email, project_number, project_name)
+    with open(q_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    try:
+        sync_questionnaires_to_s3(user_email, project_number, project_name, data)
+    except Exception as s3_err:
+        print(f"[QUESTIONNAIRE] S3 sync notice: {s3_err}")
+    return data
 
 
 def load_questionnaire_answers(

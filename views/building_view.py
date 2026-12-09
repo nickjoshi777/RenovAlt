@@ -18,20 +18,31 @@ from services.building_service import (
     save_building_details,
 )
 from views import ui
-from views.questionnaire_view import add_room_photos, count_answered, load_forms, render_twin_form
+from views.questionnaire_view import (
+    add_room_photos,
+    count_answered,
+    load_forms,
+    render_question_editor,
+    render_twin_form,
+)
+
+# Standard questions behind each row of the Room components table.
+_STANDARD_ROW_IDS = ["now_floor_area", "now_floor_covering", "now_window_glazing",
+                     "now_heating_system", "now_existing_defects", "now_photos_upload"]
 
 
-def _missing_values(now: Dict[str, Any], building: Dict[str, Any]) -> List[str]:
+def _missing_values(now: Dict[str, Any], building: Dict[str, Any], shown: set) -> List[str]:
+    """Missing values the user should fill in, skipping questions they removed."""
     missing = []
-    if not now.get("now_floor_area"):
+    if "now_floor_area" in shown and not now.get("now_floor_area"):
         missing.append("the room size is missing (needed for every cost)")
-    if not now.get("now_ceiling_height"):
+    if "now_ceiling_height" in shown and not now.get("now_ceiling_height"):
         missing.append("the ceiling height is missing (needed for the wall area)")
-    if now.get("now_window_glazing") in (None, "", "Not sure"):
+    if "now_window_glazing" in shown and now.get("now_window_glazing") in (None, "", "Not sure"):
         missing.append("the window type is unknown (needed for the legal and funding check)")
     if not building.get("year_built"):
         missing.append("the year built is missing (needed for tax options)")
-    if not now.get("now_photos_upload_manifest"):
+    if "now_photos_upload" in shown and not now.get("now_photos_upload_manifest"):
         missing.append("there is no room photo yet (needed for Before and after)")
     return missing
 
@@ -44,7 +55,21 @@ def _status(value: Any, partial: bool = False) -> ui.Html:
     return ui.badge("Confirmed", "ok")
 
 
-def _component_rows(now: Dict[str, Any], room: str) -> List[Tuple]:
+def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, Any]]) -> List[Tuple]:
+    """One row per shown standard question, then one per project-specific or user-added question."""
+    shown = {q.get("id") for q in questions}
+    rows = [row for qid, row in zip(_STANDARD_ROW_IDS, _standard_rows(now, room)) if qid in shown]
+    for q in questions:
+        if not (q.get("is_ai_generated") or q.get("is_custom")):
+            continue
+        value = now.get(q.get("id"))
+        text = ", ".join(map(str, value)) if isinstance(value, list) else (str(value) if value not in (None, "") else "—")
+        rows.append((ui.two_line(q.get("question", "")), room, text,
+                     "You stated" if text != "—" else "—", _status(value)))
+    return rows
+
+
+def _standard_rows(now: Dict[str, Any], room: str) -> List[Tuple]:
     area, height = now.get("now_floor_area"), now.get("now_ceiling_height")
     size_bits = []
     if area:
@@ -151,7 +176,7 @@ def render_building_view(user: Dict, project: Dict) -> None:
             st.caption(location)
 
     # Values needing attention
-    missing = _missing_values(now, building)
+    missing = _missing_values(now, building, {q.get("id") for q in questions["now_twin"]})
     if missing:
         b1, b2 = st.columns([0.82, 0.18], vertical_alignment="center")
         with b1:
@@ -167,12 +192,16 @@ def render_building_view(user: Dict, project: Dict) -> None:
     # Components
     with st.container(border=True):
         ui.section("Room components", "Each value shows where it came from. Confirm what you know.")
-        ui.table(["Component", "Location", "Current state", "Source", "Status"], _component_rows(now, room))
+        ui.table(["Component", "Location", "Current state", "Source", "Status"], _component_rows(now, room, questions["now_twin"]))
 
     # Room today questions
     answered = count_answered(questions["now_twin"], now)
     open_form = st.session_state.pop(f"bld_form_open_{project_id}", False) or answered < 3
     with st.expander(f"Update room details · {answered} of {len(questions['now_twin'])} answered", expanded=open_form):
+        _, edit_col = st.columns([0.75, 0.25])
+        with edit_col:
+            with st.popover("Edit questions", icon=":material/tune:", use_container_width=True):
+                render_question_editor(user, project, "now_twin", now)
         render_twin_form(
             user, project, "now_twin", questions["now_twin"], now,
             submit_label="Save room details",

@@ -718,6 +718,18 @@ def _process_user_message(
     q_now = q_answers.get("now_twin", {})
     q_dream = q_answers.get("dream_twin", {})
 
+    # Answers to project-specific and user-added questions, keyed by the question text
+    # (their ids alone mean nothing to the model).
+    room_details = {}
+    try:
+        from services.questionnaire_service import get_or_create_project_questionnaires
+        qs = get_or_create_project_questionnaires(user_email, project_number, project_name, project_desc)
+        for q in qs.get("now_twin", {}).get("questions", []):
+            if (q.get("is_ai_generated") or q.get("is_custom")) and q_now.get(q.get("id")) not in (None, "", []):
+                room_details[q.get("question")] = q_now[q.get("id")]
+    except Exception as q_err:
+        print(f"[CHAT] Room details notice: {q_err}")
+
     # Layer 4 Deterministic Engine: Compute Renovation Plan (Delta = Dream - Now).
     # Building facts (ownership role, building age) come from the same source the Plan page uses.
     plan_dict = {}
@@ -761,6 +773,7 @@ def _process_user_message(
                 "heating_system": q_now.get("now_heating_system", param_map.get("Underfloor Heating", "Checking")),
             },
             "survey_answers": q_now,
+            "room_details_by_question": room_details,
         },
         "dream_twin": {
             "target_vision": project_name,

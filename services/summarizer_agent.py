@@ -433,7 +433,7 @@ def _fallback_summarizer_synthesis(
 
     # Subfloor
     sub_val = now_ans.get("now_subfloor_type")
-    if sub_val:
+    if sub_val and "not sure" not in str(sub_val).lower():
         clean_sub = str(sub_val).split("—")[0].strip()
         living_params.append({
             "param": "Subfloor Substrate",

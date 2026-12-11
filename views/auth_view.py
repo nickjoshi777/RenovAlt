@@ -256,14 +256,3 @@ def render_auth_view():
                         st.rerun()
                     else:
                         st.error(message)
-
-        st.markdown(
-            """
-            <div style="text-align: center; margin-top: 36px; color: #94A3B8; font-size: 0.76rem; line-height: 1.6;">
-                RenovAIte Germany • Frankfurt University of Applied Sciences<br>
-                Module: Project HIS WS26/27 • Supervisor: Prof. Dr. Matteo Marouf<br>
-                Baseline: RenovAIte_SRS_v1.0 • DIN 276 / DIN 277 / VOB/C / GModG Annex 7
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )

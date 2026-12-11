@@ -119,9 +119,6 @@ def get_static_dreamtwin_questions() -> List[Dict[str, Any]]:
            placeholder="e.g. the wooden door, the wardrobe"),
         _q("dream_additional_notes", "Anything else", "Other wishes", "textarea",
            placeholder="e.g. a desk corner, more sockets by the bed, blackout blinds"),
-        _q("dream_inspiration_upload", "Anything else", "Inspiration pictures", "file_upload",
-           help="Optional. Pictures of rooms you like.",
-           accept_types=["png", "jpg", "jpeg"]),
     ]
 
 

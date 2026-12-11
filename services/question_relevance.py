@@ -43,7 +43,6 @@ _NEEDS: Dict[str, Set[str]] = {
     "dream_color_palette": {"floor", "walls", "storage"},
     "dream_flooring_choice": {"floor"},
     "dream_lighting_concept": {"lighting"},
-    "dream_inspiration_upload": {"floor", "walls", "lighting", "storage"},
 }
 
 # Options of "Any problems with the room?" by topic.

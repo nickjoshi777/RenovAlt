@@ -34,65 +34,13 @@ from services.s3_storage_service import (
     save_attachment_to_s3,
 )
 from services.gemini_service import get_gemini_api_key, DEFAULT_MODEL, _generate_via_rest
+from services.question_relevance import SCOPE_TOPICS
 
 
 _S3_ANSWERS_CHECKED: set = set()
 
 # Cap on room-specific AI questions shown per form, to keep the forms short.
 MAX_AI_QUESTIONS = {"now_twin": 3, "dream_twin": 3}
-
-# What a project is about, detected from its name and description (English and German).
-_TOPIC_KEYWORDS: Dict[str, List[str]] = {
-    "floor": ["floor", "tile", "tiling", "parquet", "laminate", "vinyl", "carpet", "linoleum",
-              "boden", "fliese", "parkett", "laminat", "teppich", "dielen"],
-    "windows": ["window", "glazing", "draft", "draught", "fenster", "verglasung", "zugluft"],
-    "heating": ["heat", "radiator", "warm", "cold", "insulat", "energy",
-                "heiz", "dämm", "kalt", "energie"],
-    "walls": ["wall", "paint", "ceiling", "plaster", "wallpaper", "insulat",
-              "wand", "wände", "streich", "decke", "tapete", "putz", "dämm"],
-    "lighting": ["light", "lamp", "licht", "lampe", "beleuchtung"],
-    "style": ["style", "design", "look", "colour", "color", "cozy", "cosy", "modern", "furniture",
-              "wardrobe", "decor", "stil", "farbe", "gemütlich", "möbel", "schrank", "einricht"],
-}
-
-# Topics where the look of the room matters (style, colours, inspiration pictures).
-_LOOK_TOPICS = {"floor", "walls", "lighting", "style"}
-
-# Standard questions that only matter for some kinds of work, with the topics that make them relevant.
-# All others (room size, problems, photos; what to renovate, budget, timing, wishes) are always shown.
-OPTIONAL_QUESTIONS: Dict[str, Dict[str, set]] = {
-    "now_twin": {
-        "now_floor_covering": {"floor"},
-        "now_window_glazing": {"windows"},
-        "now_window_count": {"windows"},
-        "now_heating_system": {"heating"},
-        "now_ceiling_height": {"walls"},
-    },
-    "dream_twin": {
-        "dream_design_style": _LOOK_TOPICS,
-        "dream_color_palette": _LOOK_TOPICS,
-        "dream_flooring_choice": {"floor"},
-        "dream_lighting_concept": {"lighting"},
-        "dream_inspiration_upload": _LOOK_TOPICS,
-    },
-}
-
-
-def detect_topics(project_name: str, project_description: str = "") -> set:
-    text = f"{project_name} {project_description}".lower()
-    return {topic for topic, words in _TOPIC_KEYWORDS.items() if any(w in text for w in words)}
-
-
-def default_hidden_questions(twin_type: str, project_name: str, project_description: str = "") -> List[str]:
-    """
-    Standard questions that look unrelated to what the user wants to change.
-    If nothing can be recognised in the description, nothing is hidden.
-    """
-    topics = detect_topics(project_name, project_description)
-    if not topics:
-        return []
-    return [qid for qid, needs in OPTIONAL_QUESTIONS[twin_type].items() if not (needs & topics)]
-
 
 def _q(qid: str, section: str, question: str, qtype: str, **extra: Any) -> Dict[str, Any]:
     """Builds a standard question definition (never prefilled)."""
@@ -148,8 +96,8 @@ def get_static_dreamtwin_questions() -> List[Dict[str, Any]]:
     """
     return [
         _q("dream_scope", "What to change", "What do you want to renovate?", "multiselect",
-           help="Costs are estimated only for what you pick here.",
-           options=["Floor", "Walls & paint", "Windows", "Lighting", "Heating", "Storage"]),
+           help="Your offers cover only what you pick here, and we only ask about these things.",
+           options=list(SCOPE_TOPICS)),
         _q("dream_design_style", "Look & feel", "Style", "select",
            options=["Scandinavian", "Japandi", "Modern minimal", "Classic",
                     "Cozy & warm", "Not sure — suggest one"]),
@@ -158,10 +106,10 @@ def get_static_dreamtwin_questions() -> List[Dict[str, Any]]:
                     "Earthy tones", "Not sure — suggest one"]),
         _q("dream_flooring_choice", "Look & feel", "Flooring", "select",
            options=["Oak parquet", "Laminate", "Vinyl", "Linoleum", "Carpet", "Tiles",
-                    "Keep current floor"]),
+                    "Not sure — suggest one"]),
         _q("dream_lighting_concept", "Look & feel", "Lighting", "select",
            options=["Warm & dimmable", "Bright & practical", "Smart lighting",
-                    "Keep current lighting"]),
+                    "Not sure — suggest one"]),
         _q("dream_budget_scope", "Budget & timing", "Budget", "select",
            options=["Under €5,000", "€5,000 – €10,000", "€10,000 – €20,000",
                     "Over €20,000", "Not sure yet"]),
@@ -177,148 +125,21 @@ def get_static_dreamtwin_questions() -> List[Dict[str, Any]]:
     ]
 
 
-def _ai_q(qid: str, question: str, qtype: str, options: List[str], help_text: str = "") -> Dict[str, Any]:
-    """Builds a room-specific (AI-style) question for the offline fallback."""
-    return {
-        "id": qid,
-        "section": "About this room",
-        "question": question,
-        "help": help_text,
-        "type": qtype,
-        "options": options,
-        "required": False,
-        "is_ai_generated": True,
-        "default": None,
-    }
-
-
-# Room-specific questions used when the AI is unavailable: 1 "today" + 2 "dream" each.
-_FALLBACK_ROOM_QUESTIONS: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
-    "baby": {
-        "now": [_ai_q("now_room_noise", "How noisy is the room?", "select",
-                      ["Quiet", "Some noise", "Very noisy"])],
-        "dream": [
-            _ai_q("dream_nursery_zones", "What should the nursery have?", "multiselect",
-                  ["Cot / crib", "Changing table", "Feeding chair", "Toy storage", "Play area"]),
-            _ai_q("dream_child_safety", "Child safety extras?", "multiselect",
-                  ["Socket covers", "Rounded corners", "Non-toxic paint", "Window locks"]),
-        ],
-    },
-    "senior": {
-        "now": [_ai_q("now_door_thresholds", "Is there a step at the door?", "select",
-                      ["No, it's level", "Small step", "High step", "Not sure"])],
-        "dream": [
-            _ai_q("dream_barrier_free_features", "Which safety features would help?", "multiselect",
-                  ["Non-slip floor", "Night lights", "Grab rails", "Wider door", "Level entrance"]),
-            _ai_q("dream_kfw_subsidy", "Interested in accessibility grants?", "select",
-                  ["Yes", "No", "Not sure"],
-                  "Some accessibility work can qualify for government support."),
-        ],
-    },
-    "office": {
-        "now": [_ai_q("now_room_echo", "Does the room echo on calls?", "select",
-                      ["No", "A little", "Yes, a lot"])],
-        "dream": [
-            _ai_q("dream_workstation_specs", "What does your desk area need?", "multiselect",
-                  ["Standing desk", "Hidden cables", "Good desk light", "Shelving", "Network socket"]),
-            _ai_q("dream_acoustic_slats", "Want sound-absorbing wall panels?", "select",
-                  ["Yes", "No", "Not sure"]),
-        ],
-    },
-    "attic": {
-        "now": [_ai_q("now_summer_heat", "Does it get hot in summer?", "select",
-                      ["No", "Sometimes", "Yes, very hot"])],
-        "dream": [
-            _ai_q("dream_attic_knee_storage", "Storage under the sloped ceiling?", "select",
-                  ["Built-in drawers", "Open shelves", "Not needed"]),
-            _ai_q("dream_skylight_automation", "What about the roof windows?", "select",
-                  ["Add blinds", "Replace them", "Keep as is"]),
-        ],
-    },
-    "bedroom": {
-        "now": [_ai_q("now_room_noise", "How noisy is the room?", "select",
-                      ["Quiet", "Some noise", "Very noisy"])],
-        "dream": [
-            _ai_q("dream_custom_wardrobe_type", "What kind of wardrobe?", "select",
-                  ["Built-in wardrobe", "Walk-in corner", "Freestanding", "Keep current one"]),
-            _ai_q("dream_bed_headboard_wall", "A feature wall behind the bed?", "select",
-                  ["Wood panels", "Wallpaper", "Accent paint", "No feature wall"]),
-        ],
-    },
-}
-
-
-# Offline fallback questions about what the user wants to change: (topic, question).
-# "Room today": the current state of those things.
-_FALLBACK_CHANGE_QUESTIONS = [
-    ("floor", _ai_q("now_subfloor_type", "What is under the current floor?", "select",
-                    ["Concrete screed", "Wooden boards", "Old tiles", "Not sure"])),
-    ("windows", _ai_q("now_window_age", "How old are the windows?", "select",
-                      ["Under 10 years", "10 – 25 years", "Over 25 years", "Not sure"])),
-    ("walls", _ai_q("now_wall_finish", "What are the walls like now?", "select",
-                    ["Painted plaster", "Wallpaper", "Tiles", "Wood panels", "Not sure"])),
-    ("lighting", _ai_q("now_lighting_today", "What lighting is there now?", "select",
-                       ["One ceiling light", "Several lamps", "Spotlights", "Very little light"])),
-    ("heating", _ai_q("now_room_warmth", "Does the room warm up well?", "select",
-                      ["Yes", "Slowly", "Never really warm"])),
-]
-
-# "What to change": the result they want for those things.
-_FALLBACK_DREAM_CHANGE_QUESTIONS = [
-    ("windows", _ai_q("dream_window_type", "What should the new windows be like?", "multiselect",
-                      ["Triple-glazed", "Better sound insulation", "Built-in blinds", "Not sure — advise me"])),
-    ("heating", _ai_q("dream_heating_goal", "What should change about the warmth?", "multiselect",
-                      ["New radiator", "Underfloor heating", "Better insulation", "Not sure — advise me"])),
-    ("walls", _ai_q("dream_wall_finish", "How should the walls be finished?", "select",
-                    ["Fresh paint", "New plaster and paint", "Wallpaper", "Wood panels"])),
-    ("floor", _ai_q("dream_floor_extras", "Anything extra with the new floor?", "multiselect",
-                    ["Quieter footsteps", "Underfloor heating", "New skirting boards", "Nothing extra"])),
-    ("lighting", _ai_q("dream_light_places", "Where do you need better light?", "multiselect",
-                       ["Ceiling", "By the bed or mirror", "Desk or work area", "Inside wardrobe"])),
-]
-
-
 def get_fallback_questionnaires(
     project_name: str,
     project_description: str = "",
     user_name: str = "",
 ) -> Dict[str, Any]:
     """
-    Offline fallback: standard questions plus a few plain-language, room-specific
-    questions picked from the project name/description (baby, senior, office, attic, bedroom).
+    Offline fallback: the standard questions. Questions about the things the user wants
+    to change are added per topic by services/question_relevance.py.
     """
-    p_lower = (project_name + " " + project_description).lower()
-    keywords = {
-        "baby": ["baby", "kinder", "child", "nursery", "kid", "kleinkind", "säugling"],
-        "senior": ["grandpa", "grandma", "grandfather", "grandmother", "senior", "elderly",
-                   "barriere", "accessible", "opa", "oma", "barrier"],
-        "office": ["office", "arbeitszimmer", "büro", "study", "desk", "studio", "work"],
-        "attic": ["attic", "dachgeschoss", "dach", "loft", "schräge", "mansard", "drempel", "kniestock"],
-    }
-    profile = next((k for k, words in keywords.items() if any(w in p_lower for w in words)), "bedroom")
-    room_qs = _FALLBACK_ROOM_QUESTIONS[profile]
-
-    # "Room today" questions about the things the user wants to change, else one about the room type.
-    topics = detect_topics(project_name, project_description)
-    now_qs = [dict(q) for topic, q in _FALLBACK_CHANGE_QUESTIONS if topic in topics]
-    now_qs = now_qs[:MAX_AI_QUESTIONS["now_twin"]] or [dict(q) for q in room_qs["now"]]
-    dream_qs = [dict(q) for topic, q in _FALLBACK_DREAM_CHANGE_QUESTIONS if topic in topics]
-    dream_qs = dream_qs[:MAX_AI_QUESTIONS["dream_twin"]] or [dict(q) for q in room_qs["dream"]]
-
     return {
         "project_name": project_name,
         "project_description": project_description,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "now_twin": {
-            "title": "Your room today",
-            "questions": get_static_nowtwin_questions() + now_qs,
-            "auto_hidden_ids": default_hidden_questions("now_twin", project_name, project_description),
-        },
-        "dream_twin": {
-            "title": "Your dream room",
-            "questions": get_static_dreamtwin_questions() + dream_qs,
-            "auto_hidden_ids": default_hidden_questions("dream_twin", project_name, project_description),
-        },
+        "now_twin": {"title": "Your room today", "questions": get_static_nowtwin_questions()},
+        "dream_twin": {"title": "Your dream room", "questions": get_static_dreamtwin_questions()},
     }
 
 
@@ -355,33 +176,30 @@ Add only the few extra questions that are truly specific to THIS project and not
 2. DreamTwin AI-Generated Questions (2 or 3 questions) about the RESULT they want for the exact
    things they want to change (e.g. for new windows: what the new windows should do; for brighter
    lighting: where they need more light). Every question must relate to their description.
-3. now_relevant_standard_ids: which of these optional standard questions matter for THIS project:
-   "now_floor_covering" (current floor), "now_window_glazing" (current windows),
-   "now_heating_system" (current heating), "now_ceiling_height" (needed for wall and ceiling work).
-   Leave out the ones unrelated to what they want to change.
-4. dream_relevant_standard_ids: the same for these optional "what to change" questions:
-   "dream_design_style" (style), "dream_color_palette" (colours), "dream_flooring_choice" (new floor),
-   "dream_lighting_concept" (new lighting), "dream_inspiration_upload" (inspiration pictures).
-   Leave out the ones unrelated to what they want to change (e.g. style for a heating-only project).
+3. "topics" of every question: which of these it is about: "floor", "walls", "windows", "lighting",
+   "heating", "storage". Use [] only if it concerns the whole project.
+4. scope_options: what the homeowner wants to renovate, read ONLY from their description. Use these exact
+   names where they fit: {", ".join(f'"{name}"' for name in SCOPE_TOPICS)}. Add at most 2 other short names
+   (e.g. "Bathtub", "Door") for wishes that none of them covers. Leave out everything they did not mention.
 
 Rules:
 - Plain everyday language a homeowner understands. No DIN norms, no German technical terms, no jargon.
 - Question text under 10 words. Options under 5 words each, 3 to 5 options.
-- Prefer "select" or "multiselect". Do not repeat anything the standard form already asks.
+- Prefer "select" or "multiselect". No "Other" option: the form adds one. Do not repeat anything the standard form already asks.
 - Set "is_ai_generated": true and "default": null.
 
 IMPORTANT: Do NOT supply default or prefilled values as user answers. "default" must always be null.
 
 Return ONLY raw JSON with this exact schema:
 {{
-  "now_relevant_standard_ids": ["now_floor_covering"],
-  "dream_relevant_standard_ids": ["dream_flooring_choice"],
+  "scope_options": ["Floor"],
   "now_ai_questions": [
     {{
       "id": "now_ai_1",
       "section": "Room-Specific Baseline & Safety",
       "question": "Question text",
       "help": "Help explanation",
+      "topics": ["floor"],
       "type": "radio|select|multiselect|number|text",
       "options": ["Option 1", "Option 2"],
       "default": null,
@@ -399,8 +217,9 @@ Return ONLY raw JSON with this exact schema:
       "section": "Room-Specific Target Vision",
       "question": "Question text",
       "help": "Help explanation",
+      "topics": ["floor"],
       "type": "radio|select|multiselect|text|textarea",
-      "options": ["Option 1 (Recommended)", "Option 2", "Option 3"],
+      "options": ["Option 1", "Option 2", "Option 3"],
       "default": null,
       "required": false,
       "is_ai_generated": true
@@ -440,28 +259,22 @@ Return ONLY raw JSON with this exact schema:
                 q["is_ai_generated"] = True
                 q["default"] = None
 
-            auto_hidden = {}
-            for twin_key, field in (("now_twin", "now_relevant_standard_ids"),
-                                    ("dream_twin", "dream_relevant_standard_ids")):
-                relevant = parsed.get(field)
-                if isinstance(relevant, list):
-                    auto_hidden[twin_key] = [qid for qid in OPTIONAL_QUESTIONS[twin_key] if qid not in relevant]
-                else:
-                    auto_hidden[twin_key] = default_hidden_questions(twin_key, project_name, project_description)
+            scope_options = parsed.get("scope_options")
+            scope_options = [str(o).strip()[:40] for o in scope_options if str(o).strip()][:8] \
+                if isinstance(scope_options, list) else []
 
             return {
                 "project_name": project_name,
                 "project_description": project_description,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                "scope_options": scope_options,
                 "now_twin": {
                     "title": "Your room today",
                     "questions": get_static_nowtwin_questions() + now_ai_list,
-                    "auto_hidden_ids": auto_hidden["now_twin"],
                 },
                 "dream_twin": {
                     "title": "Your dream room",
                     "questions": get_static_dreamtwin_questions() + dream_ai_list,
-                    "auto_hidden_ids": auto_hidden["dream_twin"],
                 },
             }
     except Exception as exc:
@@ -490,7 +303,6 @@ def get_or_create_project_questionnaires(
         Rebuilds each twin as: current standard questions + at most
         MAX_AI_QUESTIONS AI questions + the user's own questions. Older cached files
         carried a much longer standard list; those retired questions are dropped here.
-        Older files also lack auto_hidden_ids; those get the keyword-based default.
         """
         if not isinstance(data, dict):
             return data
@@ -503,14 +315,10 @@ def get_or_create_project_questionnaires(
             ai_qs = [q for q in cached if q.get("is_ai_generated")]
             custom_qs = [q for q in cached if q.get("is_custom")]
             twin["questions"] = std_fn() + ai_qs[:MAX_AI_QUESTIONS[twin_key]] + custom_qs
-        for twin_key in ("now_twin", "dream_twin"):
-            if "auto_hidden_ids" not in data[twin_key]:
-                data[twin_key]["auto_hidden_ids"] = default_hidden_questions(twin_key, project_name, project_description)
-        # The window count is only useful when windows are being replaced.
-        hidden = [qid for qid in data["now_twin"]["auto_hidden_ids"] if qid != "now_window_count"]
-        if "windows" not in detect_topics(project_name, project_description):
-            hidden.append("now_window_count")
-        data["now_twin"]["auto_hidden_ids"] = hidden
+            # Older files also listed questions as removed that had only been hidden automatically.
+            hidden = twin.pop("auto_hidden_ids", None) or []
+            twin["removed_ids"] = [qid for qid in twin.get("removed_ids") or [] if qid not in hidden]
+            twin.pop("kept_ids", None)
         return data
 
     # 1. Local Cache check (unless force_regenerate)
@@ -560,38 +368,10 @@ def get_or_create_project_questionnaires(
     return generated
 
 
-# "What do you want to renovate?" options -> topics used in OPTIONAL_QUESTIONS
-_SCOPE_TOPICS = {"Floor": "floor", "Walls & paint": "walls", "Windows": "windows",
-                 "Lighting": "lighting", "Heating": "heating"}
-
-
-def unhide_for_scope(data: Dict[str, Any], dream_answers: Dict[str, Any]) -> Dict[str, Any]:
-    """Once the user has said what to renovate, the questions about those things are relevant."""
-    topics = {_SCOPE_TOPICS[s] for s in dream_answers.get("dream_scope") or [] if s in _SCOPE_TOPICS}
-    for twin_key, optional in OPTIONAL_QUESTIONS.items():
-        twin = data.get(twin_key) or {}
-        twin["auto_hidden_ids"] = [qid for qid in twin.get("auto_hidden_ids") or []
-                                   if not (optional.get(qid, set()) & topics)]
-    return data
-
-
 def has_answer(q: Dict[str, Any], answers: Dict[str, Any]) -> bool:
     if q.get("type") == "file_upload":
         return bool(answers.get(f"{q.get('id')}_manifest"))
     return answers.get(q.get("id")) not in (None, "", [])
-
-
-def is_question_shown(q: Dict[str, Any], twin_data: Dict[str, Any], answers: Dict[str, Any]) -> bool:
-    """
-    Removed by the user: hidden. Judged unrelated to the project: hidden unless the user
-    kept it or already answered it. Everything else: shown.
-    """
-    qid = q.get("id")
-    if qid in (twin_data.get("removed_ids") or []):
-        return False
-    if qid in (twin_data.get("auto_hidden_ids") or []) and qid not in (twin_data.get("kept_ids") or []):
-        return has_answer(q, answers)
-    return True
 
 
 def answers_by_question(questions: List[Dict[str, Any]], answers: Dict[str, Any]) -> Dict[str, Any]:
@@ -623,22 +403,16 @@ def save_question_setup(
     user_email: str,
     project_number: int,
     project_name: str,
-    twin_type: str,
-    shown_ids: List[str],
-    custom_questions: List[Dict[str, Any]],
+    removed_ids: Dict[str, List[str]],
+    custom_questions: Dict[str, List[Dict[str, Any]]],
     project_description: str = "",
-) -> Dict[str, Any]:
-    """
-    Stores which questions the user wants to see (locally and in S3).
-    shown_ids lists every question left ticked; custom_questions replaces the user's own questions.
-    """
+) -> None:
+    """Stores, per form, the questions the user removed and their own questions (locally and in S3)."""
     data = get_or_create_project_questionnaires(user_email, project_number, project_name, project_description)
-    twin = data[twin_type]
-    auto_hidden = set(twin.get("auto_hidden_ids") or [])
-    all_ids = [q.get("id") for q in twin.get("questions", []) if not q.get("is_custom")]
-    twin["removed_ids"] = [qid for qid in all_ids if qid not in shown_ids]
-    twin["kept_ids"] = [qid for qid in all_ids if qid in shown_ids and qid in auto_hidden]
-    twin["questions"] = [q for q in twin.get("questions", []) if not q.get("is_custom")] + custom_questions
+    for twin_key in ("now_twin", "dream_twin"):
+        twin = data[twin_key]
+        twin["removed_ids"] = removed_ids[twin_key]
+        twin["questions"] = [q for q in twin["questions"] if not q.get("is_custom")] + custom_questions[twin_key]
 
     q_path = get_project_questionnaires_path(user_email, project_number, project_name)
     with open(q_path, "w", encoding="utf-8") as f:
@@ -647,7 +421,6 @@ def save_question_setup(
         sync_questionnaires_to_s3(user_email, project_number, project_name, data)
     except Exception as s3_err:
         print(f"[QUESTIONNAIRE] S3 sync notice: {s3_err}")
-    return data
 
 
 def load_questionnaire_answers(
@@ -703,7 +476,7 @@ def save_questionnaire_answers(
 ) -> str:
     """
     Persists questionnaire answers locally and syncs them to Amazon S3.
-    Only considers non-empty values explicitly provided by the user.
+    Only non-empty values are kept; an empty value removes an earlier answer.
     Iteratively updates the Executive Project Summary so answered questions
     directly verify parameters and reflect trade decisions.
     """
@@ -719,6 +492,8 @@ def save_questionnaire_answers(
     for k, v in answers.items():
         if v is not None and v != "" and v != []:
             clean_answers[k] = v
+        else:
+            current_data[twin_type].pop(k, None)
 
     current_data[twin_type].update(clean_answers)
     current_data["last_updated"] = now_iso

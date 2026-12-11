@@ -16,10 +16,8 @@ JOURNEY = [
 def journey_step(answers: Dict, documents: Dict) -> int:
     """1-based step the project is on."""
     now, dream = answers.get("now_twin") or {}, answers.get("dream_twin") or {}
-    if not now:
-        return 1
     if not dream:
-        return 2
+        return 2 if now else 1
     quotes = [d for d in documents.get("documents", []) if d.get("doc_type") == "Quote"]
     if not quotes:
         return 3

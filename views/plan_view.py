@@ -75,7 +75,7 @@ def _ask_first(project_id: str, title: str, text: str) -> None:
     with st.container(border=True):
         ui.section(title, text)
         if st.button("Go to My building", type="primary", key=f"plan_to_building_{project_id}"):
-            st.session_state[f"bld_dream_open_{project_id}"] = True
+            st.session_state[f"bld_form_open_{project_id}"] = True
             ui.go_to("building")
 
 
@@ -210,6 +210,11 @@ def render_plan_view(user: Dict, project: Dict) -> None:
                    "Answer the questions on My building and you'll see three offers here.")
         return
     offer_set = build_offers(now, dream, building, project_name, project.get("description", ""))
+    if not offer_set.offers and offer_set.not_priced:
+        _ask_first(project_id, f"We can't estimate this yet: {', '.join(offer_set.not_priced)}",
+                   "We have prices for floors, walls, windows, lighting, heating and storage. For other work, ask a "
+                   "contractor for a quote and upload it on Documents and offers.")
+        return
     if not offer_set.offers:
         _ask_first(project_id, "What do you want to renovate?",
                    "Choose at least one thing to renovate on My building, such as the floor or the windows.")
@@ -221,6 +226,9 @@ def render_plan_view(user: Dict, project: Dict) -> None:
     if offer_set.assumptions:
         ui.banner(f"Prices assume {'; '.join(offer_set.assumptions)}. "
                   "Add what you know on My building for closer prices.", tone="info", icon="ℹ")
+    if offer_set.not_priced:
+        ui.banner(f"Not included in the prices, because we have no figures for it: {'; '.join(offer_set.not_priced)}. "
+                  "Ask a contractor for a quote.")
     quotes = _chosen_quotes(user, project)
     if quotes:
         ui.banner(f"You already chose real quotes: {'; '.join(quotes)}. Use those prices instead of the estimates below.",

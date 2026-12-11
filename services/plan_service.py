@@ -8,6 +8,7 @@ Windows also get the legal check and the BEG grant for their U-value.
 """
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -31,7 +32,7 @@ from services.offer_catalog import (
     WINDOWS,
     Material,
 )
-from services.questionnaire_service import detect_topics
+from services.question_relevance import split_scope, suggested_scope
 
 BEG_WINDOW_UW = 0.95
 
@@ -44,11 +45,12 @@ WORK: Dict[str, Tuple[str, str, float]] = {
     "Floor": ("flooring", "Floor", 0.55),
     "Storage": ("storage", "Storage", 0.50),
 }
-_TOPIC_TO_WORK = {"floor": "Floor", "walls": "Walls & paint", "windows": "Windows",
-                  "lighting": "Lighting", "heating": "Heating"}
 _WET_WORDS = ("bath", "shower", "toilet", "wc", "badezimmer", "dusche", "gäste-bad")
 
-BUDGET_LIMITS = {"Under €5,000": 5000, "€5,000 – €10,000": 10000, "€10,000 – €20,000": 20000}
+# Typed or chosen floor -> price family in FLOORS
+_FLOOR_WORDS = [("Oak parquet", r"parquet|parkett|oak|wood|eiche|holz|dielen"), ("Laminate", r"laminat"),
+                ("Vinyl", r"vinyl"), ("Linoleum", r"linoleum"), ("Carpet", r"carpet|teppich"),
+                ("Tiles", r"\btil|fliese|stone|marble|porcelain|ceramic")]
 
 
 @dataclass
@@ -101,6 +103,7 @@ class OfferSet:
     floor_area: float = 0.0
     wall_area: float = 0.0
     assumptions: List[str] = field(default_factory=list)
+    not_priced: List[str] = field(default_factory=list)  # wishes we have no price for
     budget_limit: Optional[int] = None
     owner_occupier: bool = True
     building_age: Optional[int] = None
@@ -126,21 +129,43 @@ def is_wet_room(project_name: str, description: str = "") -> bool:
     return any(w in name for w in _WET_WORDS) or "bad" in name.replace("-", " ").split()
 
 
-def planned_work(dream: Dict[str, Any], project_name: str, description: str = "") -> Tuple[List[str], bool]:
+def planned_work(dream: Dict[str, Any], project_name: str, description: str = "") -> Tuple[List[str], List[str], bool]:
     """
-    What to price, in order of work. Returns (work, taken_from_description): if the user has not
-    answered "What do you want to renovate?", it is read from the project name and description.
+    Returns (work to price in order of work, wishes we can't price, taken_from_description).
+    If the user has not answered "What do you want to renovate?", the description is used.
     """
-    scope = [s for s in dream.get("dream_scope") or [] if s in WORK]
+    scope = dream.get("dream_scope") or []
     inferred = not scope
     if inferred:
-        topics = detect_topics(project_name, description)
-        scope = [work for topic, work in _TOPIC_TO_WORK.items() if topic in topics]
-    if str(dream.get("dream_flooring_choice") or "").startswith("Keep current"):
-        scope = [s for s in scope if s != "Floor"]
-    if str(dream.get("dream_lighting_concept") or "").startswith("Keep current"):
-        scope = [s for s in scope if s != "Lighting"]
-    return [w for w in WORK if w in scope], inferred
+        scope = suggested_scope({}, project_name, description)
+    names, other = split_scope(scope)
+    # Older answers could say "Keep current floor" / "Keep current lighting".
+    for work, key in (("Floor", "dream_flooring_choice"), ("Lighting", "dream_lighting_concept")):
+        if str(dream.get(key) or "").startswith("Keep current"):
+            names = [n for n in names if n != work]
+    return [w for w in WORK if w in names], other, inferred
+
+
+def budget_limit(answer: Any) -> Optional[int]:
+    """Upper limit in euros from a chosen or typed budget ("€5,000 – €10,000", "about 7.500 €", "8k")."""
+    text = str(answer or "").lower()
+    if not text or text.startswith(("over", "more than", "über", "mehr als", "ab ")):
+        return None
+    amounts = []
+    for number, thousand in re.findall(r"(\d+(?:[.,\s]\d{3})*)\s*(k\b|tsd)?", text):
+        amounts.append(int(re.sub(r"\D", "", number)) * (1000 if thousand else 1))
+    return max(amounts) if amounts and max(amounts) >= 100 else None
+
+
+def _floor_family(choice: str, wet: bool) -> Tuple[str, bool]:
+    """(price family, whether it matches what the user asked for)"""
+    default = "Tiles" if wet else "mixed"
+    if not choice or choice.startswith("Not sure"):
+        return default, True
+    if choice in FLOORS:
+        return choice, True
+    family = next((f for f, words in _FLOOR_WORDS if re.search(words, choice.lower())), None)
+    return (family, True) if family else (default, False)
 
 
 def _measure(work: str, mat: Material, quantity: float, label: str,
@@ -172,14 +197,14 @@ def build_offers(
     """The three offers. `offers` is empty if nothing to renovate is known yet."""
     meta = engine_metadata(building)
     boq = compute_renovation_plan(now_twin=now, dream_twin={}, building_metadata=meta).bill_of_quantities
-    work, inferred = planned_work(dream, project_name, description)
+    work, other, inferred = planned_work(dream, project_name, description)
     wet = is_wet_room(project_name, description)
     area, walls = boq.floor_area_m2, boq.net_wall_area_m2
     windows = int(now.get("now_window_count") or 1)
 
     result = OfferSet(
         work=work, work_from_description=inferred, floor_area=area, wall_area=walls,
-        budget_limit=BUDGET_LIMITS.get(dream.get("dream_budget_scope")),
+        not_priced=other, budget_limit=budget_limit(dream.get("dream_budget_scope")),
         owner_occupier=meta.get("ownership_role", "owner_occupier") == "owner_occupier",
         building_age=meta.get("building_age_years"),
     )
@@ -196,9 +221,13 @@ def build_offers(
     if "Storage" in work:
         result.assumptions.append(f"a cupboard {STORAGE_WIDTH_M:g} m wide")
 
-    family = str(dream.get("dream_flooring_choice") or "")
-    if family not in FLOORS:
-        family = "Tiles" if wet else "mixed"
+    floor_choice = str(dream.get("dream_flooring_choice") or "")
+    family, matches = _floor_family(floor_choice, wet)
+    if "Floor" in work and not matches:
+        result.not_priced.append(f"{floor_choice} as the floor (the offers show other floors)")
+    wall_finish = str(dream.get("dream_wall_finish") or "")
+    if "Walls & paint" in work and wall_finish and not re.search(r"paint|plaster|putz|farbe|streich", wall_finish.lower()):
+        result.not_priced.append(f"{wall_finish} on the walls (the offers show paint or plaster)")
     sealing = WET_ROOM_SEALING if wet and family == "Tiles" else (0.0, 0.0)
     spots = max(4, math.ceil(area / 2.5))
 
@@ -232,6 +261,7 @@ def offers_for_chat(offer_set: OfferSet) -> Dict[str, Any]:
         "note": "The three estimated offers shown on the Renovation plan page. Not binding quotes. "
                 "Quote these amounts exactly; do not calculate new ones.",
         "assumptions": offer_set.assumptions,
+        "wishes_not_included_in_prices": offer_set.not_priced,
         "offers": [{
             "offer": f"Offer {o.number} ({o.name})",
             "total_eur": [round(o.cost_min), round(o.cost_max)],

@@ -18,30 +18,7 @@ from services.building_service import (
     save_building_details,
 )
 from views import ui
-from views.questionnaire_view import (
-    add_room_photos,
-    count_answered,
-    load_forms,
-    render_question_editor,
-    render_twin_form,
-)
-
-def _missing_values(now: Dict[str, Any], dream: Dict[str, Any], building: Dict[str, Any], shown: set) -> List[str]:
-    """Missing values the user should fill in, skipping questions they removed."""
-    missing = []
-    if "now_floor_area" in shown and not now.get("now_floor_area"):
-        missing.append("the room size is missing (needed for every cost)")
-    if "now_ceiling_height" in shown and not now.get("now_ceiling_height"):
-        missing.append("the ceiling height is missing (needed for the wall area)")
-    if "now_window_glazing" in shown and now.get("now_window_glazing") in (None, "", "Not sure"):
-        missing.append("the window type is unknown (needed for the legal and funding check)")
-    if not building.get("year_built"):
-        missing.append("the year built is missing (needed for tax options)")
-    if "now_photos_upload" in shown and not now.get("now_photos_upload_manifest"):
-        missing.append("there is no room photo yet (needed for the before and after pictures)")
-    if not dream:
-        missing.append("we don't know yet what you want to change (needed for your three offers)")
-    return missing
+from views.questionnaire_view import count_answered, load_forms, render_project_form
 
 
 def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, Any]]) -> List[Tuple]:
@@ -96,6 +73,15 @@ def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, An
     return rows
 
 
+def _wish_rows(dream: Dict[str, Any], questions: List[Dict[str, Any]]) -> List[Tuple[str, str]]:
+    """What the user wants to change, one row per answered question."""
+    items = [("What to renovate", dream.get("dream_scope"))]
+    items += [(q.get("question", ""), dream.get(f"{q['id']}_manifest" if q.get("type") == "file_upload" else q["id"]))
+              for q in questions]
+    return [(label, ", ".join(map(str, v)) if isinstance(v, list) else str(v))
+            for label, v in items if v not in (None, "", [])]
+
+
 def _edit_building_form(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
     with st.form(f"building_form_{project.get('id', '')}", border=False):
         c1, c2 = st.columns(2)
@@ -135,84 +121,25 @@ def render_building_view(user: Dict, project: Dict) -> None:
     dream = answers.get("dream_twin") or {}
     building = get_building_details(project, answers)
 
-    actions = ui.page_header(
-        "My building",
-        "Tell us about your home and what you want to change. Your three offers are based on this.",
-        actions=2,
-    )
-    with actions[0]:
-        with st.popover("Upload photo", icon=":material/upload:", use_container_width=True):
-            files = st.file_uploader("Room photos", type=["png", "jpg", "jpeg"],
-                                     accept_multiple_files=True, key=f"bld_photo_up_{project_id}")
-            if files and st.button("Save photos", type="primary", key=f"bld_photo_save_{project_id}"):
-                n = add_room_photos(user, project, files, now)
-                st.toast(f"{n} photo{'s' if n != 1 else ''} added")
-                st.rerun()
-    with actions[1]:
-        if st.button("Update room", type="primary", use_container_width=True, key=f"bld_update_{project_id}"):
-            st.session_state[f"bld_form_open_{project_id}"] = True
+    ui.page_header("My building",
+                   "Answer these questions once and we'll create three offers for your renovation.")
 
     if st.session_state.pop(f"building_saved_{project_id}", False):
         st.toast("Building data saved")
 
-    # Building data
-    with st.container(border=True):
-        h1, h2 = st.columns([0.8, 0.2], vertical_alignment="center")
-        h1.markdown('<p class="rv-section">Building data</p>', unsafe_allow_html=True)
-        with h2:
-            with st.popover("Edit", use_container_width=True):
-                _edit_building_form(user, project, building)
-        ui.kv_grid([(label, format_value(key, building.get(key))) for key, label in FIELDS])
-        location = ", ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
-        if location:
-            st.caption(location)
-
-    # Values needing attention
-    missing = _missing_values(now, dream, building, {q.get("id") for q in questions["now_twin"]})
-    if missing:
-        b1, b2 = st.columns([0.82, 0.18], vertical_alignment="center")
-        with b1:
-            count = len(missing)
-            ui.banner(ui.Html(
-                f"<b>{count} value{'s' if count != 1 else ''} need{'s' if count == 1 else ''} your attention.</b> "
-                + ui.esc("; ".join(missing).capitalize() + ".")
-            ))
-        with b2:
-            if st.button("Review values", use_container_width=True, key=f"bld_review_{project_id}"):
-                st.session_state[f"bld_form_open_{project_id}"] = True
-
-    # Room today questions
-    answered = count_answered(questions["now_twin"], now)
-    open_form = st.session_state.pop(f"bld_form_open_{project_id}", False) or answered < 3
-    with st.expander(f"Update room details · {answered} of {len(questions['now_twin'])} answered", expanded=open_form):
-        _, edit_col = st.columns([0.75, 0.25])
-        with edit_col:
-            with st.popover("Edit questions", icon=":material/tune:", use_container_width=True):
-                render_question_editor(user, project, "now_twin", now)
-        render_twin_form(
-            user, project, "now_twin", questions["now_twin"], now,
-            submit_label="Save room details",
-            saved_message="Saved. Your three offers are updated.",
-        )
-
-    # What to change
-    wishes_done = count_answered(questions["dream_twin"], dream)
-    open_wishes = st.session_state.pop(f"bld_dream_open_{project_id}", False) or not dream
-    with st.expander(f"What do you want to change? · {wishes_done} of {len(questions['dream_twin'])} answered",
-                     expanded=open_wishes):
-        _, edit_col = st.columns([0.75, 0.25])
-        with edit_col:
-            with st.popover("Edit questions", icon=":material/tune:", use_container_width=True):
-                render_question_editor(user, project, "dream_twin", dream)
-        render_twin_form(
-            user, project, "dream_twin", questions["dream_twin"], dream,
-            submit_label="Save what to change",
-            saved_message="Saved. Your three offers are ready on Renovation plan.",
-        )
-    if dream:
+    # All questions in one form
+    if not dream:
+        with st.container(border=True):
+            render_project_form(user, project)
+    else:
+        total = questions["now_twin"] + questions["dream_twin"]
+        answered = count_answered(questions["now_twin"], now) + count_answered(questions["dream_twin"], dream)
         if st.button("See my three offers", type="primary", icon=":material/arrow_forward:",
                      key=f"bld_to_plan_{project_id}"):
             ui.go_to("plan")
+        with st.expander(f"Change my answers · {answered + 1} of {len(total) + 1} answered",
+                         expanded=st.session_state.pop(f"bld_form_open_{project_id}", False)):
+            render_project_form(user, project)
 
     # Components: only what the user has filled in so far
     rows = _component_rows(now, room, questions["now_twin"])
@@ -220,3 +147,21 @@ def render_building_view(user: Dict, project: Dict) -> None:
         with st.container(border=True):
             ui.section("Room components", "What you've told us so far, and where each value came from.")
             ui.table(["Component", "Location", "Current state", "Source", "Status"], rows)
+
+    wishes = _wish_rows(dream, questions["dream_twin"])
+    if wishes:
+        with st.container(border=True):
+            ui.section("What you want to change")
+            ui.table(["Question", "Your answer"], [(ui.two_line(q), a) for q, a in wishes])
+
+    # Building data
+    with st.container(border=True):
+        h1, h2 = st.columns([0.8, 0.2], vertical_alignment="center")
+        h1.markdown('<p class="rv-section">Building data (optional)</p>', unsafe_allow_html=True)
+        with h2:
+            with st.popover("Edit", use_container_width=True):
+                _edit_building_form(user, project, building)
+        ui.kv_grid([(label, format_value(key, building.get(key))) for key, label in FIELDS])
+        location = ", ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
+        if location:
+            st.caption(location)

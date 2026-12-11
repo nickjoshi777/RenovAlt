@@ -708,10 +708,11 @@ def _process_user_message(
     # (their ids alone mean nothing to the model).
     room_details, wishes = {}, {}
     try:
+        from services.question_relevance import all_questions
         from services.questionnaire_service import answers_by_question, get_or_create_project_questionnaires
         qs = get_or_create_project_questionnaires(user_email, project_number, project_name, project_desc)
-        room_details = answers_by_question(qs.get("now_twin", {}).get("questions", []), q_now)
-        wishes = answers_by_question(qs.get("dream_twin", {}).get("questions", []), q_dream)
+        room_details = answers_by_question(all_questions("now_twin", qs.get("now_twin", {})), q_now)
+        wishes = answers_by_question(all_questions("dream_twin", qs.get("dream_twin", {})), q_dream)
     except Exception as q_err:
         print(f"[CHAT] Room details notice: {q_err}")
 

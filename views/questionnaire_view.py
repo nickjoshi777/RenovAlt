@@ -9,7 +9,7 @@ The form is a fragment instead of st.form, so it can react to answers without re
 """
 
 import os
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import streamlit as st
 
@@ -188,10 +188,10 @@ def _store_uploads(questions: List[Dict], values: Dict[str, Any], saved: Dict[st
 
 def building_fields(building: Dict[str, Any], key_prefix: str) -> Dict[str, Any]:
     """The building data fields, all required. Returns the current values."""
-    def pick(col, label: str, options: List[str], field: str) -> Any:
+    def pick(col, label: str, options: List[str], field: str, help_text: Optional[str] = None) -> Any:
         saved = building.get(field)
         return col.selectbox(label, options, index=options.index(saved) if saved in options else None,
-                             placeholder="Choose one", key=f"{key_prefix}_{field}")
+                             placeholder="Choose one", help=help_text, key=f"{key_prefix}_{field}")
 
     values: Dict[str, Any] = {}
     c1, c2 = st.columns(2)
@@ -206,7 +206,10 @@ def building_fields(building: Dict[str, Any], key_prefix: str) -> Dict[str, Any]
         placeholder="e.g. 128. An estimate is fine", key=f"{key_prefix}_living_area")
     values["federal_state"] = pick(c2, "Federal state", FEDERAL_STATES, "federal_state")
     values["ownership_role"] = pick(c1, "Your role", OWNERSHIP_ROLES, "ownership_role")
-    values["listed"] = pick(c2, "Listed building", LISTED_OPTIONS, "listed")
+    values["listed"] = pick(
+        c2, "Is the building heritage-protected (Denkmalschutz)?", LISTED_OPTIONS, "listed",
+        help_text="Protected by law because of its historic or architectural value. Most homes are not. "
+                  "If you don't know, choose Not sure.")
     return values
 
 

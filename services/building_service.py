@@ -32,7 +32,7 @@ FIELDS = [
     ("living_area", "Heated living area"),
     ("federal_state", "Federal state"),
     ("ownership_role", "Your role"),
-    ("listed", "Listed building"),
+    ("listed", "Heritage-protected"),
 ]
 
 

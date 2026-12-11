@@ -1,14 +1,14 @@
 # The five-step renovation journey shown in the workspace and project list
-"""Where a project stands: describe the room, choose changes, check rules and funding,
-compare offers, ready for craftsmen."""
+"""Where a project stands: describe the room, choose changes, look at the three offers,
+compare contractor quotes, ready for craftsmen."""
 
 from typing import Dict
 
 JOURNEY = [
     "Describe your room",
     "Choose what to change",
-    "Check rules and funding",
-    "Compare offers",
+    "See your three offers",
+    "Compare contractor quotes",
     "Ready for craftsmen",
 ]
 

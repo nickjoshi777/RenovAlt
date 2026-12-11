@@ -64,6 +64,7 @@ OPTIONAL_QUESTIONS: Dict[str, Dict[str, set]] = {
     "now_twin": {
         "now_floor_covering": {"floor"},
         "now_window_glazing": {"windows"},
+        "now_window_count": {"windows"},
         "now_heating_system": {"heating"},
         "now_ceiling_height": {"walls"},
     },
@@ -125,6 +126,9 @@ def get_static_nowtwin_questions() -> List[Dict[str, Any]]:
         _q("now_window_glazing", "Current state", "What are the windows like?", "select",
            options=["Single-glazed", "Old double-glazed", "Modern double-glazed",
                     "Triple-glazed", "Not sure"]),
+        _q("now_window_count", "Size", "How many windows do you want to replace?", "number",
+           help="Count only the windows you want to replace.",
+           min_value=1, max_value=40, step=1, integer=True),
         _q("now_heating_system", "Current state", "How is the room heated?", "select",
            options=["Radiator", "Underfloor heating", "Electric heater", "No heating"]),
         _q("now_existing_defects", "Current state", "Any problems with the room?", "multiselect",
@@ -132,7 +136,7 @@ def get_static_nowtwin_questions() -> List[Dict[str, Any]]:
            options=["Drafty or cold", "Too hot in summer", "Noisy", "Damp or mould",
                     "Cracks in walls", "Uneven or creaky floor", "Too few sockets"]),
         _q("now_photos_upload", "Photos", "Photos of the room", "file_upload",
-           help="Used for the Before and After preview. PNG or JPG.",
+           help="Used for the before and after pictures in your offers. PNG or JPG.",
            accept_types=["png", "jpg", "jpeg"]),
     ]
 
@@ -140,7 +144,7 @@ def get_static_nowtwin_questions() -> List[Dict[str, Any]]:
 def get_static_dreamtwin_questions() -> List[Dict[str, Any]]:
     """
     Short "dream room" questionnaire: what to change, the look, budget and timing.
-    The IDs feed the cost engine, summary and Before and After image prompt.
+    The IDs feed the three offers, their pictures and the summary.
     """
     return [
         _q("dream_scope", "What to change", "What do you want to renovate?", "multiselect",
@@ -502,6 +506,11 @@ def get_or_create_project_questionnaires(
         for twin_key in ("now_twin", "dream_twin"):
             if "auto_hidden_ids" not in data[twin_key]:
                 data[twin_key]["auto_hidden_ids"] = default_hidden_questions(twin_key, project_name, project_description)
+        # The window count is only useful when windows are being replaced.
+        hidden = [qid for qid in data["now_twin"]["auto_hidden_ids"] if qid != "now_window_count"]
+        if "windows" not in detect_topics(project_name, project_description):
+            hidden.append("now_window_count")
+        data["now_twin"]["auto_hidden_ids"] = hidden
         return data
 
     # 1. Local Cache check (unless force_regenerate)
@@ -551,6 +560,21 @@ def get_or_create_project_questionnaires(
     return generated
 
 
+# "What do you want to renovate?" options -> topics used in OPTIONAL_QUESTIONS
+_SCOPE_TOPICS = {"Floor": "floor", "Walls & paint": "walls", "Windows": "windows",
+                 "Lighting": "lighting", "Heating": "heating"}
+
+
+def unhide_for_scope(data: Dict[str, Any], dream_answers: Dict[str, Any]) -> Dict[str, Any]:
+    """Once the user has said what to renovate, the questions about those things are relevant."""
+    topics = {_SCOPE_TOPICS[s] for s in dream_answers.get("dream_scope") or [] if s in _SCOPE_TOPICS}
+    for twin_key, optional in OPTIONAL_QUESTIONS.items():
+        twin = data.get(twin_key) or {}
+        twin["auto_hidden_ids"] = [qid for qid in twin.get("auto_hidden_ids") or []
+                                   if not (optional.get(qid, set()) & topics)]
+    return data
+
+
 def has_answer(q: Dict[str, Any], answers: Dict[str, Any]) -> bool:
     if q.get("type") == "file_upload":
         return bool(answers.get(f"{q.get('id')}_manifest"))
@@ -568,6 +592,15 @@ def is_question_shown(q: Dict[str, Any], twin_data: Dict[str, Any], answers: Dic
     if qid in (twin_data.get("auto_hidden_ids") or []) and qid not in (twin_data.get("kept_ids") or []):
         return has_answer(q, answers)
     return True
+
+
+def answers_by_question(questions: List[Dict[str, Any]], answers: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Answers to project-specific and user-added questions, keyed by the question text
+    (their ids alone mean nothing to the AI).
+    """
+    return {q.get("question"): answers[q["id"]] for q in questions
+            if (q.get("is_ai_generated") or q.get("is_custom")) and has_answer(q, answers)}
 
 
 def make_custom_question(twin_type: str, text: str) -> Dict[str, Any]:

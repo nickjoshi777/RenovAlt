@@ -4,7 +4,7 @@ Views package exporting modular view renderers for RenovAIte Germany:
 - Authentication View (Login & Registration)
 - User Project Dashboard View (Multiple projects portfolio)
 - Project-Wise Chat View (Gemini conversational assistant)
-- Project workspace pages: My building, Before and after, Renovation plan, Documents and offers
+- Project workspace pages: My building, Renovation plan, Documents and offers
 - 6-Step Bedroom Intake Wizard (Sections 01-06 & Stepper Navigation)
 """
 
@@ -26,7 +26,6 @@ except ImportError:
 from views.building_view import render_building_view
 from views.plan_view import render_plan_view
 from views.documents_view import render_documents_view
-from views.before_after_view import render_before_after_view
 
 try:
     from views.navigation import render_top_navigation, render_bottom_navigation
@@ -76,7 +75,6 @@ __all__ = [
     "render_building_view",
     "render_plan_view",
     "render_documents_view",
-    "render_before_after_view",
     "render_create_project_view",
     "render_top_navigation",
     "render_bottom_navigation",

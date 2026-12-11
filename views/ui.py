@@ -135,6 +135,7 @@ def go_to(page: str, prompt: str = ""):
     if prompt:
         st.session_state.pending_prompt = prompt
     st.session_state.project_workspace_tab = page
+    st.session_state.goto_page = page  # the workspace switches to it on the next run
     st.rerun()
 
 

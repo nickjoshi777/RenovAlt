@@ -313,3 +313,21 @@ div[data-testid="stExpander"] summary p { font-weight: 600 !important; }
 @media (prefers-reduced-motion: reduce) {
     .rv-busy-logo { animation: none; }
 }
+
+/* --------------------------------------------------------------------------
+   Offer cards (Renovation plan)
+   -------------------------------------------------------------------------- */
+.rv-offer-no { font-size: 0.8rem; font-weight: 600; color: var(--rv-accent-dark); }
+.rv-offer-price {
+    font-family: "Space Grotesk", sans-serif; font-size: 1.45rem; font-weight: 700;
+    color: var(--rv-ink); line-height: 1.25; margin-top: 12px;
+}
+.rv-offer-note { font-size: 0.8rem; color: var(--rv-muted); margin-bottom: 8px; }
+.rv-offer-items { display: flex; flex-direction: column; margin-top: 12px; }
+.rv-offer-items .i {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 10px 0; border-top: 1px solid var(--rv-line);
+}
+.rv-offer-items .w, .rv-offer-items .q { font-size: 0.8rem; color: var(--rv-muted); }
+.rv-offer-items .m { font-size: 0.92rem; font-weight: 600; color: var(--rv-ink); }
+.rv-offer-items .p { font-size: 0.9rem; color: var(--rv-ink); text-align: right; white-space: nowrap; }

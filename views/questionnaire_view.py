@@ -2,7 +2,7 @@
 """
 Reusable form for the two short questionnaires:
 - "now_twin":   the room as it is today (shown on My building)
-- "dream_twin": what the user wants to change (shown on Renovation plan)
+- "dream_twin": what the user wants to change (also on My building)
 
 Each form has the standard questions plus at most a couple of room-specific AI
 questions. Choice questions are tappable pills. Nothing is prefilled; only answers
@@ -23,6 +23,7 @@ from services.questionnaire_service import (
     make_custom_question,
     save_question_setup,
     save_questionnaire_answers,
+    unhide_for_scope,
 )
 from services.s3_storage_service import save_attachment_to_s3
 from views.ui import busy
@@ -32,24 +33,26 @@ PILL_MAX_OPTIONS = 8
 PILL_MAX_LABEL = 40
 
 
-def _load_questionnaires(user: Dict, project: Dict) -> Dict[str, Any]:
+def _load_questionnaires(user: Dict, project: Dict) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """Returns (questionnaires, all saved answers) for the project."""
     with busy("Preparing your questions..."):
-        return get_or_create_project_questionnaires(
+        questionnaires = get_or_create_project_questionnaires(
             user_email=user.get("email", ""),
             project_number=project.get("project_number", 1),
             project_name=project.get("project_name", "Renovation Project"),
             project_description=project.get("description", ""),
             user_name=user.get("full_name", ""),
         )
-
-
-def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
-    """Returns ({twin: questions the user should see}, all saved answers) for the project."""
-    questionnaires = _load_questionnaires(user, project)
     answers = load_questionnaire_answers(
         user.get("email", ""), project.get("project_number", 1),
         project.get("project_name", "Renovation Project"), sync_from_s3=True,
     )
+    return unhide_for_scope(questionnaires, answers.get("dream_twin") or {}), answers
+
+
+def load_forms(user: Dict, project: Dict) -> Tuple[Dict[str, List[Dict]], Dict[str, Any]]:
+    """Returns ({twin: questions the user should see}, all saved answers) for the project."""
+    questionnaires, answers = _load_questionnaires(user, project)
     questions = {}
     for t in ("now_twin", "dream_twin"):
         twin_data = questionnaires.get(t, {})
@@ -65,7 +68,7 @@ def is_answered(q: Dict[str, Any], saved: Dict[str, Any]) -> bool:
 def render_question_editor(user: Dict, project: Dict, twin: str, saved: Dict[str, Any]) -> None:
     """Lets the user untick questions they don't need, bring hidden ones back, and add their own."""
     project_id = project.get("id", "")
-    twin_data = _load_questionnaires(user, project).get(twin, {})
+    twin_data = _load_questionnaires(user, project)[0].get(twin, {})
     questions = twin_data.get("questions", [])
 
     with st.form(f"edit_questions_{project_id}_{twin}", border=False):
@@ -125,6 +128,13 @@ def _render_question(q: Dict[str, Any], saved: Dict[str, Any], key_prefix: str) 
     options = [str(o) for o in q.get("options") or []]
     prev = saved.get(q_id)
     key = f"{key_prefix}_{q_id}"
+
+    if q_type == "number" and q.get("integer"):
+        return st.number_input(
+            label, min_value=int(q.get("min_value", 0)), max_value=int(q.get("max_value", 1000)),
+            value=int(prev) if prev not in (None, "") else None, step=1,
+            placeholder="Not sure? Leave empty", help=help_text, key=key,
+        )
 
     if q_type == "number":
         unit = q.get("unit", "")
@@ -270,7 +280,7 @@ def render_twin_form(
     flash_key = f"form_saved_{project_id}_{twin}"
     flash = st.session_state.pop(flash_key, None)
     if flash:
-        st.success(flash)
+        st.toast(flash, icon=":material/check:")  # the section may be collapsed after saving
 
     with st.form(f"form_{project_id}_{twin}", border=False):
         values = _render_questions(questions, saved, key_prefix=f"q_{twin}")

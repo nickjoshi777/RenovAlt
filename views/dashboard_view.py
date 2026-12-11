@@ -225,9 +225,9 @@ def render_dashboard_view():
                 ui.section("Start your first project")
                 st.markdown(
                     "1. **Describe your room** — size, windows, heating, a photo\n"
-                    "2. **Choose what to change** — and see how it could look\n"
-                    "3. **Check rules and funding** — legal limits, BEG grants, tax options\n"
-                    "4. **Compare offers** — upload quotes and pick the best one after funding"
+                    "2. **Choose what to change** — floor, walls, windows, light and more\n"
+                    "3. **See your three offers** — different materials and prices, with before and after pictures\n"
+                    "4. **Compare contractor quotes** — upload them and pick the best one after funding"
                 )
                 c1, _ = st.columns([0.25, 0.75])
                 if c1.button("Start a project", type="primary", use_container_width=True, key="empty_state_create_btn"):

@@ -128,11 +128,10 @@ WORKSPACE_PAGES = [
     ("chat", "Assistant", ":material/chat_bubble:", "assistant"),
     ("building", "My building", ":material/home:", "building"),
     ("plan", "Renovation plan", ":material/format_list_bulleted:", "plan"),
-    ("before_after", "Before and after", ":material/compare:", "before-after"),
     ("documents", "Documents and offers", ":material/description:", "documents"),
 ]
 # Older tab names still stored in some sessions.
-LEGACY_TABS = {"summary": "plan", "data_collection": "building"}
+LEGACY_TABS = {"summary": "plan", "before_after": "plan", "data_collection": "building"}
 
 def _suggestions_for(user_email: str, project: Dict, messages: List[Dict], step: int) -> List[str]:
     """
@@ -170,7 +169,7 @@ def _close_project():
 
 
 def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
-    """Sidebar navigation (five workspace pages), project card, then the selected page."""
+    """Sidebar navigation (four workspace pages), project card, then the selected page."""
     from services.building_service import get_building_details
     from services.documents_service import load_documents
     from services.questionnaire_service import load_questionnaire_answers
@@ -197,11 +196,6 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
         from views.building_view import render_building_view
         render_building_view(user=user, project=project)
 
-    def _page_before_after():
-        st.session_state.project_workspace_tab = "before_after"
-        from views.before_after_view import render_before_after_view
-        render_before_after_view(user=user, project=project)
-
     def _page_plan():
         st.session_state.project_workspace_tab = "plan"
         from views.plan_view import render_plan_view
@@ -212,7 +206,7 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
         from views.documents_view import render_documents_view
         render_documents_view(user=user, project=project)
 
-    renderers = {"chat": _page_chat, "building": _page_building, "before_after": _page_before_after,
+    renderers = {"chat": _page_chat, "building": _page_building,
                  "plan": _page_plan, "documents": _page_documents}
     pages = {
         key: st.Page(renderers[key], title=title, icon=icon, url_path=path, default=(current == key))
@@ -238,6 +232,10 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
     st.logo(os.path.join(logo_dir, "logo_wordmark.svg"), size="large",
             icon_image=os.path.join(logo_dir, "logo.svg"))
     pg = st.navigation(list(pages.values()), position="sidebar")
+    # A button elsewhere asked for another page (ui.go_to): the URL alone decides the page otherwise.
+    goto_page = st.session_state.pop("goto_page", None)
+    if goto_page in pages and pages[goto_page] != pg:
+        st.switch_page(pages[goto_page])
 
     answers = load_questionnaire_answers(user_email, project_number, project_name, sync_from_s3=False)
     building = get_building_details(project, answers)
@@ -710,18 +708,17 @@ def _process_user_message(
     # (their ids alone mean nothing to the model).
     room_details, wishes = {}, {}
     try:
-        from services.questionnaire_service import get_or_create_project_questionnaires
+        from services.questionnaire_service import answers_by_question, get_or_create_project_questionnaires
         qs = get_or_create_project_questionnaires(user_email, project_number, project_name, project_desc)
-        for twin_key, saved, target in (("now_twin", q_now, room_details), ("dream_twin", q_dream, wishes)):
-            for q in qs.get(twin_key, {}).get("questions", []):
-                if (q.get("is_ai_generated") or q.get("is_custom")) and saved.get(q.get("id")) not in (None, "", []):
-                    target[q.get("question")] = saved[q.get("id")]
+        room_details = answers_by_question(qs.get("now_twin", {}).get("questions", []), q_now)
+        wishes = answers_by_question(qs.get("dream_twin", {}).get("questions", []), q_dream)
     except Exception as q_err:
         print(f"[CHAT] Room details notice: {q_err}")
 
     # Layer 4 Deterministic Engine: Compute Renovation Plan (Delta = Dream - Now).
     # Building facts (ownership role, building age) come from the same source the Plan page uses.
-    plan_dict = {}
+    # Prices come only from the three offers, so the chat never contradicts the Renovation plan page.
+    plan_dict, offers = {}, {}
     try:
         from services.building_service import engine_metadata, get_building_details
         from services.deterministic_engine import compute_renovation_plan
@@ -736,7 +733,10 @@ def _process_user_message(
                 **engine_metadata(building),
             },
         )
-        plan_dict = plan_obj.model_dump()
+        plan_dict = plan_obj.model_dump(include={"bill_of_quantities", "execution_sequence"})
+        if q_dream:
+            from services.plan_service import build_offers, offers_for_chat
+            offers = offers_for_chat(build_offers(q_now, q_dream, building, project_name, project_desc))
     except Exception as plan_err:
         print(f"[CHAT] Plan computation notice: {plan_err}")
 
@@ -781,6 +781,7 @@ def _process_user_message(
             "status": "In Planning / Advisory",
         },
         "renovation_plan_delta": plan_dict,
+        "renovation_offers": offers or "Not available yet: the user still has to answer the questions on My building.",
         "guardrails": {
             "must_keep_elements": [],
             "budget_limit_eur": None,

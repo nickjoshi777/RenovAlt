@@ -1,7 +1,7 @@
 # My building: building data, values needing attention, room components
 """
-The current state of the home and this room. Every later check (costs, legal
-limits, funding) is based on these values.
+Everything the user tells us: the building, the room today, and what they want to
+change. The three offers on Renovation plan are based on these values.
 """
 
 from typing import Any, Dict, List, Tuple
@@ -26,7 +26,7 @@ from views.questionnaire_view import (
     render_twin_form,
 )
 
-def _missing_values(now: Dict[str, Any], building: Dict[str, Any], shown: set) -> List[str]:
+def _missing_values(now: Dict[str, Any], dream: Dict[str, Any], building: Dict[str, Any], shown: set) -> List[str]:
     """Missing values the user should fill in, skipping questions they removed."""
     missing = []
     if "now_floor_area" in shown and not now.get("now_floor_area"):
@@ -38,7 +38,9 @@ def _missing_values(now: Dict[str, Any], building: Dict[str, Any], shown: set) -
     if not building.get("year_built"):
         missing.append("the year built is missing (needed for tax options)")
     if "now_photos_upload" in shown and not now.get("now_photos_upload_manifest"):
-        missing.append("there is no room photo yet (needed for Before and after)")
+        missing.append("there is no room photo yet (needed for the before and after pictures)")
+    if not dream:
+        missing.append("we don't know yet what you want to change (needed for your three offers)")
     return missing
 
 
@@ -73,6 +75,9 @@ def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, An
             "Estimate", ui.badge("Estimate · confirm", "warn"))
     elif windows:
         add("Windows", windows)
+
+    if "now_window_count" in shown and now.get("now_window_count"):
+        add("Windows to replace", str(int(now["now_window_count"])))
 
     if "now_heating_system" in shown and now.get("now_heating_system"):
         add("Heating", now["now_heating_system"])
@@ -127,11 +132,12 @@ def render_building_view(user: Dict, project: Dict) -> None:
     room = project.get("project_name", "This room")
     questions, answers = load_forms(user, project)
     now = answers.get("now_twin") or {}
+    dream = answers.get("dream_twin") or {}
     building = get_building_details(project, answers)
 
     actions = ui.page_header(
         "My building",
-        "The current state of your home and this room. Every later check is based on this.",
+        "Tell us about your home and what you want to change. Your three offers are based on this.",
         actions=2,
     )
     with actions[0]:
@@ -162,7 +168,7 @@ def render_building_view(user: Dict, project: Dict) -> None:
             st.caption(location)
 
     # Values needing attention
-    missing = _missing_values(now, building, {q.get("id") for q in questions["now_twin"]})
+    missing = _missing_values(now, dream, building, {q.get("id") for q in questions["now_twin"]})
     if missing:
         b1, b2 = st.columns([0.82, 0.18], vertical_alignment="center")
         with b1:
@@ -186,8 +192,27 @@ def render_building_view(user: Dict, project: Dict) -> None:
         render_twin_form(
             user, project, "now_twin", questions["now_twin"], now,
             submit_label="Save room details",
-            saved_message="Saved. Your plan and costs are updated.",
+            saved_message="Saved. Your three offers are updated.",
         )
+
+    # What to change
+    wishes_done = count_answered(questions["dream_twin"], dream)
+    open_wishes = st.session_state.pop(f"bld_dream_open_{project_id}", False) or not dream
+    with st.expander(f"What do you want to change? · {wishes_done} of {len(questions['dream_twin'])} answered",
+                     expanded=open_wishes):
+        _, edit_col = st.columns([0.75, 0.25])
+        with edit_col:
+            with st.popover("Edit questions", icon=":material/tune:", use_container_width=True):
+                render_question_editor(user, project, "dream_twin", dream)
+        render_twin_form(
+            user, project, "dream_twin", questions["dream_twin"], dream,
+            submit_label="Save what to change",
+            saved_message="Saved. Your three offers are ready on Renovation plan.",
+        )
+    if dream:
+        if st.button("See my three offers", type="primary", icon=":material/arrow_forward:",
+                     key=f"bld_to_plan_{project_id}"):
+            ui.go_to("plan")
 
     # Components: only what the user has filled in so far
     rows = _component_rows(now, room, questions["now_twin"])

@@ -2,8 +2,8 @@
 """
 Users upload quotes, invoices and certificates. The assistant reads the key figures
 (amount, labour share, window Uw value), the user confirms them, and quotes for the
-same measure are compared after funding. A chosen offer replaces the estimate in the
-renovation plan.
+same measure are compared after funding. A chosen quote is shown on the renovation
+plan, above the three estimated offers.
 """
 
 import os

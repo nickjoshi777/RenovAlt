@@ -4,7 +4,9 @@ Stores uploaded quotes, invoices and certificates for a project.
 
 - Files go to the project's attachments/ folder (local + S3).
 - The index lives in documents.json next to the other project JSON files (local + S3):
-  {"documents": [...], "selected_offers": {measure_key: document_id}}
+  {"documents": [...], "selected_offers": {measure_key: document_id},
+   "plan_offer": {"key", "photo", "cost_min", "cost_max"}}
+  plan_offer is our own estimate the user chose on Renovation plan; selected_offers are real quotes.
 - read_document_with_ai() asks Gemini to pull the key figures out of a PDF or photo;
   those values stay "Read · confirm values" until the user confirms them.
 """
@@ -150,6 +152,13 @@ def select_offer(user_email: str, project_number: int, project_name: str, measur
         data["selected_offers"][measure] = doc_id
     else:
         data["selected_offers"].pop(measure, None)
+    _write(user_email, project_number, project_name, data)
+
+
+def choose_plan_offer(user_email: str, project_number: int, project_name: str, offer: Dict[str, Any]) -> None:
+    """Remembers which offer from Renovation plan the user wants (see "plan_offer" at the top)."""
+    data = load_documents(user_email, project_number, project_name)
+    data["plan_offer"] = offer
     _write(user_email, project_number, project_name, data)
 
 

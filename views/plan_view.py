@@ -6,12 +6,12 @@ All questions are asked on My building; this page only shows results.
 """
 
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import streamlit as st
 
 from services.building_service import FIELDS, format_value, get_building_details, missing_fields
-from services.documents_service import MEASURE_LABELS, load_documents
+from services.documents_service import MEASURE_LABELS, choose_plan_offer, load_documents
 from services.offer_images_service import (
     OfferImage,
     describe_offer,
@@ -79,20 +79,22 @@ def _ask_first(project_id: str, title: str, text: str) -> None:
             ui.go_to("building")
 
 
-def _pick_photo(project: Dict, photos: List[Dict[str, Any]]) -> Optional[bytes]:
-    """The room photo used in all three offers (the user chooses if there are several)."""
+def _pick_photo(project: Dict, photos: List[Dict[str, Any]], chosen: Dict) -> Tuple[str, Optional[bytes]]:
+    """(name, picture) of the room photo used in all three offers (the user chooses if there are several)."""
     choice = photos[0]
     if len(photos) > 1:
         left, _ = st.columns([0.4, 0.6])
-        idx = left.selectbox("Room photo", range(len(photos)), format_func=lambda i: photos[i]["name"],
+        names = [p["name"] for p in photos]
+        idx = left.selectbox("Room photo", range(len(photos)),
+                             index=names.index(chosen["photo"]) if chosen.get("photo") in names else 0, format_func=lambda i: photos[i]["name"],
                              key=f"plan_photo_{project.get('id', '')}")
         choice = photos[idx]
     try:
-        return normalise_photo(choice["bytes"])
+        return choice["name"], normalise_photo(choice["bytes"])
     except Exception as err:
         print(f"[PLAN] Could not read photo {choice['name']}: {err}")
         st.warning(f"The photo {choice['name']} can't be opened. Please upload another one on My building.")
-        return None
+        return choice["name"], None
 
 
 @st.dialog("Before and after", width="large")
@@ -132,48 +134,122 @@ def _picture(project_id: str, offer: Offer, photo: Optional[bytes], image: Optio
     _progress()
 
 
-def _offer_card(project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
-                photo: Optional[bytes], image: Optional[OfferImage]) -> None:
+def _offer_images(user: Dict, project: Dict, questionnaires: Dict, answers: Dict, offers: List[Offer],
+                  photo: Optional[bytes]) -> Dict[str, OfferImage]:
+    if not photo:
+        return {}
+    dream = answers.get("dream_twin") or {}
+    wishes = answers_by_question(questionnaires["dream_twin"], dream)
+    keep = get_must_keep_elements(project, answers)
+    retry = st.session_state.pop(f"offer_retry_now_{project.get('id', '')}", None)
+    return {offer.key: request_offer_image(
+        user.get("email", ""), project.get("project_number", 1), project.get("project_name", "Renovation project"),
+        offer.key, photo, describe_offer(offer, dream, wishes), keep, retry=retry == offer.key,
+    ) for offer in offers}
+
+
+def _details(offer_set: OfferSet, offer: Offer) -> None:
+    """Estimated price, then one line per piece of work with its material."""
+    badge = ""
+    if offer_set.budget_limit:
+        if offer.cost_max <= offer_set.budget_limit:
+            badge = ui.badge("Within your budget", "ok")
+        elif offer.cost_min > offer_set.budget_limit:
+            badge = ui.badge("Over your budget", "warn")
+        else:
+            badge = ui.badge("Could go over your budget", "neutral")
+    st.markdown(
+        f'<div class="rv-offer-price">{ui.eur_range(offer.cost_min, offer.cost_max)}</div>'
+        f'<div class="rv-offer-note">Estimated total, incl. material and work</div>{badge}',
+        unsafe_allow_html=True,
+    )
+    items = "".join(
+        f'<div class="i"><div><div class="w">{ui.esc(m.name)}</div><div class="m">{ui.esc(m.material)}</div>'
+        f'<div class="q">{ui.esc(m.quantity)}</div></div>'
+        f'<div class="p">{ui.eur_range(m.cost_min, m.cost_max)}</div></div>'
+        for m in offer.measures
+    )
+    st.markdown(f'<div class="rv-offer-items">{items}</div>', unsafe_allow_html=True)
+    if offer.grant_max:
+        st.caption(f"Possible BEG grant for the windows: {ui.eur_range(offer.grant_min, offer.grant_max)}. "
+                   "Apply before you sign a contract.")
+
+
+def _downloads(project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict) -> None:
+    with st.popover("Download for contractors", icon=":material/download:", use_container_width=True):
+        safe = project.get("project_name", "project").replace(" ", "_")
+        for label, kind, expert in (("Contractor brief", "contractor_brief", False),
+                                    ("Expert hand-off", "expert_handoff", True)):
+            st.download_button(label, _brief(project, building, offer_set, offer, dream, expert),
+                               file_name=f"{safe}_offer_{offer.number}_{kind}.txt", mime="text/plain",
+                               use_container_width=True, key=f"offer_{kind}_{project.get('id', '')}_{offer.key}")
+
+
+def _offer_card(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
+                photo_name: str, photo: Optional[bytes], image: Optional[OfferImage], is_chosen: bool) -> None:
     project_id = project.get("id", "")
     with st.container(border=True, height="stretch"):
+        mark = f' {ui.badge("Your choice", "ok")}' if is_chosen else ""
         st.markdown(
-            f'<div class="rv-offer-no">Offer {offer.number}</div><p class="rv-section">{ui.esc(offer.name)}</p>'
+            f'<div class="rv-offer-no">Offer {offer.number}{mark}</div><p class="rv-section">{ui.esc(offer.name)}</p>'
             f'<p class="rv-section-sub">{ui.esc(offer.tagline)}</p>',
             unsafe_allow_html=True,
         )
         _picture(project_id, offer, photo, image)
+        _details(offer_set, offer)
+        if is_chosen:
+            if st.button("See in Documents and offers", use_container_width=True, key=f"offer_open_{project_id}"):
+                ui.go_to("documents")
+        elif st.button("Choose this offer", type="primary", use_container_width=True,
+                       key=f"offer_choose_{project_id}_{offer.key}"):
+            choose_plan_offer(user.get("email", ""), project.get("project_number", 1), project.get("project_name", ""),
+                              {"key": offer.key, "photo": photo_name, "cost_min": offer.cost_min,
+                               "cost_max": offer.cost_max})
+            st.toast(f"Offer {offer.number} chosen. You'll find it in Documents and offers.")
+            st.rerun()
 
-        badge = ""
-        if offer_set.budget_limit:
-            if offer.cost_max <= offer_set.budget_limit:
-                badge = ui.badge("Within your budget", "ok")
-            elif offer.cost_min > offer_set.budget_limit:
-                badge = ui.badge("Over your budget", "warn")
-            else:
-                badge = ui.badge("Could go over your budget", "neutral")
-        st.markdown(
-            f'<div class="rv-offer-price">{ui.eur_range(offer.cost_min, offer.cost_max)}</div>'
-            f'<div class="rv-offer-note">Estimated total, incl. material and work</div>{badge}',
-            unsafe_allow_html=True,
-        )
-        items = "".join(
-            f'<div class="i"><div><div class="w">{ui.esc(m.name)}</div><div class="m">{ui.esc(m.material)}</div>'
-            f'<div class="q">{ui.esc(m.quantity)}</div></div>'
-            f'<div class="p">{ui.eur_range(m.cost_min, m.cost_max)}</div></div>'
-            for m in offer.measures
-        )
-        st.markdown(f'<div class="rv-offer-items">{items}</div>', unsafe_allow_html=True)
-        if offer.grant_max:
-            st.caption(f"Possible BEG grant for the windows: {ui.eur_range(offer.grant_min, offer.grant_max)}. "
-                       "Apply before you sign a contract.")
 
-        with st.popover("Download for contractors", icon=":material/download:", use_container_width=True):
-            safe = project.get("project_name", "project").replace(" ", "_")
-            for label, kind, expert in (("Contractor brief", "contractor_brief", False),
-                                        ("Expert hand-off", "expert_handoff", True)):
-                st.download_button(label, _brief(project, building, offer_set, offer, dream, expert),
-                                   file_name=f"{safe}_offer_{offer.number}_{kind}.txt", mime="text/plain",
-                                   use_container_width=True, key=f"offer_{kind}_{project_id}_{offer.key}")
+def render_chosen_offer(user: Dict, project: Dict, chosen: Optional[Dict[str, Any]]) -> None:
+    """The offer chosen on Renovation plan, shown on Documents and offers with today's prices."""
+    project_id = project.get("id", "")
+    if not chosen:
+        ui.banner("You haven't chosen an offer yet. Choose one on Renovation plan and it will appear here.",
+                  tone="info", icon="ℹ")
+        return
+    questionnaires, answers = load_forms(user, project)
+    dream = answers.get("dream_twin") or {}
+    building = get_building_details(project, answers)
+    photos = room_photos(user, project, answers)
+    offer_set = build_offers(answers.get("now_twin") or {}, dream, building,
+                             project.get("project_name", ""), project.get("description", ""))
+    offer = next((o for o in offer_set.offers if o.key == chosen.get("key")), None)
+    if not dream or missing_fields(building) or not photos or not offer:
+        ui.banner("We can't show your chosen offer right now, because something is missing on My building. "
+                  "Open Renovation plan to see what we need.")
+        return
+    source = next((p for p in photos if p["name"] == chosen.get("photo")), photos[0])
+    try:
+        photo = normalise_photo(source["bytes"])
+    except Exception:
+        photo = None
+
+    with st.container(border=True):
+        head, change = st.columns([0.75, 0.25], vertical_alignment="center")
+        with head:
+            ui.section(f"Your chosen offer: Offer {offer.number} · {offer.name}",
+                       "Our estimate, not a contractor's quote. Send the brief to contractors to get real quotes.")
+        if change.button("Change offer", use_container_width=True, key=f"chosen_change_{project_id}"):
+            ui.go_to("plan")
+        left, right = st.columns(2, gap="large")
+        with left:
+            _picture(project_id, offer, photo,
+                     _offer_images(user, project, questionnaires, answers, [offer], photo).get(offer.key))
+        with right:
+            _details(offer_set, offer)
+            before = (chosen.get("cost_min"), chosen.get("cost_max"))
+            if None not in before and ui.eur_range(*before) != ui.eur_range(offer.cost_min, offer.cost_max):
+                st.caption(f"The price changed since you chose this offer. It was {ui.eur_range(*before)}.")
+            _downloads(project, building, offer_set, offer, dream)
 
 
 def _chosen_quotes(user: Dict, project: Dict) -> List[str]:
@@ -217,7 +293,7 @@ def render_plan_view(user: Dict, project: Dict) -> None:
     if not offer_set.offers and offer_set.not_priced:
         _ask_first(project_id, f"We can't estimate this yet: {', '.join(offer_set.not_priced)}",
                    "We have prices for floors, walls, windows, lighting, heating and storage. For other work, ask a "
-                   "contractor for a quote and upload it on Documents and offers.")
+                   "contractor for a quote.")
         return
     if not offer_set.offers:
         _ask_first(project_id, "What do you want to renovate?",
@@ -240,21 +316,14 @@ def render_plan_view(user: Dict, project: Dict) -> None:
 
     st.write("")
 
-    photo = _pick_photo(project, photos)
-    images: Dict[str, OfferImage] = {}
-    if photo:
-        wishes = answers_by_question(questionnaires["dream_twin"], dream)
-        keep = get_must_keep_elements(project, answers)
-        retry = st.session_state.pop(f"offer_retry_now_{project_id}", None)
-        for offer in offer_set.offers:
-            images[offer.key] = request_offer_image(
-                user.get("email", ""), project.get("project_number", 1), project_name, offer.key,
-                photo, describe_offer(offer, dream, wishes), keep, retry=retry == offer.key,
-            )
+    chosen = load_documents(user.get("email", ""), project.get("project_number", 1), project_name).get("plan_offer") or {}
+    photo_name, photo = _pick_photo(project, photos, chosen)
+    images = _offer_images(user, project, questionnaires, answers, offer_set.offers, photo)
 
     for col, offer in zip(st.columns(3), offer_set.offers):
         with col:
-            _offer_card(project, building, offer_set, offer, dream, photo, images.get(offer.key))
+            _offer_card(user, project, building, offer_set, offer, dream, photo_name, photo, images.get(offer.key),
+                        is_chosen=offer.key == chosen.get("key"))
 
     st.caption("Prices are rough, non-binding estimates for Germany. Removing old floors, repairs to the subfloor or walls, "
                "and wall tiles are not included. After pictures are AI-generated; colours and proportions can differ "

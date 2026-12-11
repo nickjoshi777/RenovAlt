@@ -1,9 +1,8 @@
-# Documents and offers: upload, AI read-out, offer comparison, document list
+# Documents and offers: chosen offer, offer comparison, document list
 """
-Users upload quotes, invoices and certificates. The assistant reads the key figures
-(amount, labour share, window Uw value), the user confirms them, and quotes for the
-same measure are compared after funding. A chosen quote is shown on the renovation
-plan, above the three estimated offers.
+The offer chosen on Renovation plan is shown first (our estimate). Below it come documents
+the project already has: their figures can be confirmed, and quotes for the same measure are
+compared after funding. There is no upload on this page at the moment.
 """
 
 import os
@@ -16,18 +15,17 @@ from services.building_service import get_building_details
 from services.documents_service import (
     DOC_TYPES,
     MEASURE_LABELS,
-    add_document,
     delete_document,
     document_path,
     load_documents,
     quotes_by_measure,
-    read_document_with_ai,
     select_offer,
     update_document,
 )
 from services.plan_service import BEG_WINDOW_UW, offer_after_funding
 from services.questionnaire_service import load_questionnaire_answers
 from views import ui
+from views.plan_view import render_chosen_offer
 
 MEASURE_KEYS = list(MEASURE_LABELS)
 
@@ -67,20 +65,6 @@ def _doc_form(user: Dict, project: Dict, doc: Dict[str, Any], key: str) -> None:
         st.rerun()
     if remove:
         delete_document(email, num, name, doc["id"])
-        st.rerun()
-
-
-def _upload(user: Dict, project: Dict, where: str) -> None:
-    email, num, name = _ctx(user, project)
-    files = st.file_uploader("Quotes, invoices or certificates (PDF or photo)", type=["pdf", "png", "jpg", "jpeg"],
-                             accept_multiple_files=True, key=f"docs_up_{where}_{project.get('id', '')}")
-    if files and st.button("Upload and read", type="primary", use_container_width=True,
-                           key=f"docs_up_btn_{where}_{project.get('id', '')}"):
-        for f in files:
-            data = f.read()
-            with ui.busy(f"Reading {f.name}..."):
-                fields = read_document_with_ai(data, f.type or "")
-            add_document(email, num, name, data, f.name, f.type or "application/octet-stream", fields)
         st.rerun()
 
 
@@ -149,22 +133,11 @@ def render_documents_view(user: Dict, project: Dict) -> None:
     data = load_documents(email, num, name)
     docs = data["documents"]
 
-    actions = ui.page_header(
-        "Documents and offers",
-        "Upload quotes and invoices. The assistant reads them and links them to your plan.",
-        actions=1,
-    )
-    with actions[0]:
-        with st.popover("Upload document", icon=":material/upload:", use_container_width=True):
-            _upload(user, project, "header")
+    ui.page_header("Documents and offers", "The offer you chose, and your project documents.")
+
+    render_chosen_offer(user, project, data.get("plan_offer"))
 
     if not docs:
-        with st.container(border=True):
-            ui.section("No documents yet")
-            st.write("Upload a contractor's quote, an invoice or your energy certificate. "
-                     "We read the price, labour share and window values, check the legal limit and funding, "
-                     "and compare offers for the same work.")
-            _upload(user, project, "empty")
         return
 
     # Offers grouped by measure

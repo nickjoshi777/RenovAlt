@@ -99,7 +99,7 @@ def _building_card(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
     """The saved building data with an Edit button, or the fields themselves while some are missing."""
     with st.container(border=True):
         if missing_fields(building):
-            ui.section("Building data", "Please complete this to see your three offers.")
+            ui.section("Building data", "Please complete this to see your offers.")
             _edit_building_form(user, project, building)
             return
         h1, h2 = st.columns([0.8, 0.2], vertical_alignment="center")
@@ -122,7 +122,7 @@ def render_building_view(user: Dict, project: Dict) -> None:
     building = get_building_details(project, answers)
 
     ui.page_header("My building",
-                   "Answer these questions once and we'll create three offers for your renovation.")
+                   "Answer these questions once and we'll create offers for your renovation.")
 
     if st.session_state.pop(f"building_saved_{project_id}", False):
         st.toast("Building data saved")
@@ -138,7 +138,7 @@ def render_building_view(user: Dict, project: Dict) -> None:
         total = questions["now_twin"] + questions["dream_twin"]
         answered = count_answered(questions["now_twin"], now) + count_answered(questions["dream_twin"], dream)
         if not missing_fields(building) and st.button(
-                "See my three offers", type="primary", icon=":material/arrow_forward:",
+                "See my offers", type="primary", icon=":material/arrow_forward:",
                 key=f"bld_to_plan_{project_id}"):
             ui.go_to("plan")
         with st.expander(f"Change my answers · {answered} of {len(total)} answered",

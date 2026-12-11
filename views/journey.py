@@ -7,7 +7,7 @@ from typing import Dict
 JOURNEY = [
     "Describe your room",
     "Choose what to change",
-    "See your three offers",
+    "See your offers",
     "Compare contractor quotes",
     "Ready for craftsmen",
 ]

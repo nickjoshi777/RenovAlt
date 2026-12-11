@@ -203,11 +203,11 @@ def render_plan_view(user: Dict, project: Dict) -> None:
     dream = answers.get("dream_twin") or {}
     building = get_building_details(project, answers)
 
-    ui.page_header("Renovation plan", "Three offers for your renovation, with different materials and prices.")
+    ui.page_header("Renovation plan", "Offers for your renovation, with different materials and prices.")
 
     if not dream:
         _ask_first(project_id, "Tell us what you want to change",
-                   "Answer the questions on My building and you'll see three offers here.")
+                   "Answer the questions on My building and you'll see your offers here.")
         return
     missing = missing_fields(building)
     if missing:

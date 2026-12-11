@@ -258,7 +258,7 @@ def build_offers(
 def offers_for_chat(offer_set: OfferSet) -> Dict[str, Any]:
     """The offers as plain data for the assistant, so it quotes the same prices the page shows."""
     return {
-        "note": "The three estimated offers shown on the Renovation plan page. Not binding quotes. "
+        "note": "The estimated offers shown on the Renovation plan page. Not binding quotes. "
                 "Quote these amounts exactly; do not calculate new ones.",
         "assumptions": offer_set.assumptions,
         "wishes_not_included_in_prices": offer_set.not_priced,

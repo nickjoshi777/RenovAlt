@@ -253,7 +253,7 @@ def render_dashboard_view():
                 st.markdown(
                     "1. **Describe your room** — size, windows, heating, a photo\n"
                     "2. **Choose what to change** — floor, walls, windows, light and more\n"
-                    "3. **See your three offers** — different materials and prices, with before and after pictures\n"
+                    "3. **See your offers** — different materials and prices, with before and after pictures\n"
                     "4. **Compare contractor quotes** — upload them and pick the best one after funding"
                 )
                 c1, _ = st.columns([0.25, 0.75])

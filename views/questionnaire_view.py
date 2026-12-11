@@ -258,7 +258,7 @@ def render_project_form(user: Dict, project: Dict) -> None:
 
         st.write("")
         submit, edit, _ = st.columns([0.34, 0.26, 0.4])
-        submitted = submit.button("Update my three offers" if saved["dream_twin"] else "Create my three offers",
+        submitted = submit.button("Update offers" if saved["dream_twin"] else "Create offers",
                                   type="primary", use_container_width=True, key=f"{prefix}_submit")
         with edit.popover("Edit questions", icon=":material/tune:", use_container_width=True):
             _question_editor(user, project, questionnaires, scope)
@@ -270,7 +270,7 @@ def render_project_form(user: Dict, project: Dict) -> None:
 
     if submitted:
         email, number, name = _ctx(user, project)
-        with ui.busy("Creating your three offers..."):
+        with ui.busy("Creating your offers..."):
             if building_values:
                 save_building_details(email, number, name, building_values)
             for t in TWINS:

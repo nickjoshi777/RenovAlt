@@ -5,12 +5,14 @@ a before/after picture of their own room, the materials, and the estimated price
 All questions are asked on My building; this page only shows results.
 """
 
-from datetime import date
+import html
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 import streamlit as st
 
 from services.building_service import FIELDS, format_value, get_building_details, missing_fields
+from services.email_service import is_configured as email_ready, send_email
 from services.documents_service import MEASURE_LABELS, choose_plan_offer, load_documents
 from services.offer_images_service import (
     OfferImage,
@@ -185,6 +187,45 @@ def _downloads(project: Dict, building: Dict, offer_set: OfferSet, offer: Offer,
                                use_container_width=True, key=f"offer_{kind}_{project.get('id', '')}_{offer.key}")
 
 
+def _email_offer(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
+                 image: Optional[OfferImage]) -> bool:
+    """Sends the chosen offer to the user, with the contractor brief and the after picture attached."""
+    name = project.get("project_name", "your project")
+    price = ui.eur_range(offer.cost_min, offer.cost_max)
+    lines = [(m.name, m.material, m.quantity, ui.eur_range(m.cost_min, m.cost_max)) for m in offer.measures]
+    grant = (f"Possible BEG grant for the windows: {ui.eur_range(offer.grant_min, offer.grant_max)}. "
+             "Apply before you sign a contract.") if offer.grant_max else ""
+    note = ("This is our estimate, not a contractor's quote. Send the attached brief to two or three "
+            "contractors to get real quotes.")
+    hello = f"Hello {user.get('full_name') or ''},".replace(" ,", ",")
+
+    text = "\n".join([hello, "", f"you chose Offer {offer.number} · {offer.name} for {name}.", "",
+                      f"Estimated total: {price} (incl. material and work)", ""]
+                     + [f"- {w}: {m}, {q} — {p}" for w, m, q, p in lines]
+                     + ([""] + [grant] if grant else []) + ["", note, "", "RenovAIte"])
+    e = html.escape
+    rows = "".join(f"<tr><td style='padding:8px 0;border-top:1px solid #E2DFD8'><div style='color:#5F6B72;font-size:13px'>{e(w)}</div>"
+                   f"<b>{e(m)}</b><div style='color:#5F6B72;font-size:13px'>{e(q)}</div></td>"
+                   f"<td style='padding:8px 0;border-top:1px solid #E2DFD8;text-align:right;white-space:nowrap'>{e(p)}</td></tr>"
+                   for w, m, q, p in lines)
+    body = (f"<div style='font-family:Arial,sans-serif;color:#1B2A30;max-width:560px'>"
+            f"<p>{e(hello)}</p><p>you chose <b>Offer {offer.number} · {e(offer.name)}</b> for {e(name)}.</p>"
+            f"<p style='font-size:22px;font-weight:bold;margin:16px 0 0'>{e(price)}</p>"
+            f"<p style='color:#5F6B72;font-size:13px;margin:0 0 12px'>Estimated total, incl. material and work</p>"
+            f"<table style='width:100%;border-collapse:collapse'>{rows}</table>"
+            + (f"<p style='font-size:13px'>{e(grant)}</p>" if grant else "")
+            + f"<p>{e(note)}</p><p>RenovAIte</p></div>")
+
+    safe = name.replace(" ", "_")
+    files = [(f"{safe}_offer_{offer.number}_contractor_brief.txt",
+              _brief(project, building, offer_set, offer, dream, False).encode("utf-8"), "text/plain")]
+    if image is not None and image.ready:
+        files.append((f"{safe}_offer_{offer.number}_after.jpg", image.read(), "image/jpeg"))
+    sent, _ = send_email(user.get("email", ""), f"Your chosen offer for {name}: Offer {offer.number} · {offer.name}",
+                         text, body, files)
+    return sent
+
+
 def _offer_card(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
                 photo_name: str, photo: Optional[bytes], image: Optional[OfferImage], is_chosen: bool) -> None:
     project_id = project.get("id", "")
@@ -202,10 +243,19 @@ def _offer_card(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, 
                 ui.go_to("documents")
         elif st.button("Choose this offer", type="primary", use_container_width=True,
                        key=f"offer_choose_{project_id}_{offer.key}"):
+            choice = {"key": offer.key, "photo": photo_name, "cost_min": offer.cost_min, "cost_max": offer.cost_max}
+            message = f"Offer {offer.number} chosen. You'll find it in Documents and offers."
+            if email_ready():
+                with ui.busy("Sending the offer to your email..."):
+                    sent = _email_offer(user, project, building, offer_set, offer, dream, image)
+                if sent:
+                    choice["emailed_at"] = datetime.now().strftime("%d.%m.%Y")
+                    message = f"Offer {offer.number} chosen. We sent it to {user.get('email', '')}."
+                else:
+                    message += " We couldn't send it to your email."
             choose_plan_offer(user.get("email", ""), project.get("project_number", 1), project.get("project_name", ""),
-                              {"key": offer.key, "photo": photo_name, "cost_min": offer.cost_min,
-                               "cost_max": offer.cost_max})
-            st.toast(f"Offer {offer.number} chosen. You'll find it in Documents and offers.")
+                              choice)
+            st.toast(message)
             st.rerun()
 
 
@@ -249,6 +299,8 @@ def render_chosen_offer(user: Dict, project: Dict, chosen: Optional[Dict[str, An
             before = (chosen.get("cost_min"), chosen.get("cost_max"))
             if None not in before and ui.eur_range(*before) != ui.eur_range(offer.cost_min, offer.cost_max):
                 st.caption(f"The price changed since you chose this offer. It was {ui.eur_range(*before)}.")
+            if chosen.get("emailed_at"):
+                st.caption(f"We emailed this offer to {user.get('email', '')} on {chosen['emailed_at']}.")
             _downloads(project, building, offer_set, offer, dream)
 
 

@@ -68,14 +68,6 @@ def _hide_sidebar():
     )
 
 
-def _start_wizard(user):
-    from state import reset_wizard_state
-    reset_wizard_state(user)
-    st.session_state.show_new_project_form = False
-    st.session_state.app_view = "create_project"
-    st.rerun()
-
-
 def _new_project_form(user):
     user_email = user.get("email", "")
     with st.container(border=True):
@@ -88,9 +80,6 @@ def _new_project_form(user):
             c1, c2, _ = st.columns([0.25, 0.25, 0.5])
             submitted = c1.form_submit_button("Create project", type="primary", use_container_width=True)
             cancelled = c2.form_submit_button("Cancel", use_container_width=True)
-        st.caption("Prefer a full intake form with address and building details?")
-        if st.button("Use the detailed form", type="tertiary", key="launch_full_wizard_btn"):
-            _start_wizard(user)
 
     if cancelled:
         st.session_state.show_new_project_form = False
@@ -240,12 +229,10 @@ def render_dashboard_view():
                     "3. **Check rules and funding** — legal limits, BEG grants, tax options\n"
                     "4. **Compare offers** — upload quotes and pick the best one after funding"
                 )
-                c1, c2, _ = st.columns([0.25, 0.3, 0.45])
+                c1, _ = st.columns([0.25, 0.75])
                 if c1.button("Start a project", type="primary", use_container_width=True, key="empty_state_create_btn"):
                     st.session_state.show_new_project_form = True
                     st.rerun()
-                if c2.button("Use the detailed form", use_container_width=True, key="empty_state_wizard_btn"):
-                    _start_wizard(user)
         return
 
     for idx, proj in enumerate(projects):

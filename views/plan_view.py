@@ -16,9 +16,9 @@ from services.offer_images_service import (
     OfferImage,
     describe_offer,
     get_must_keep_elements,
-    list_room_photos,
     normalise_photo,
     request_offer_image,
+    room_photos,
 )
 from services.plan_service import Offer, OfferSet, build_offers
 from services.questionnaire_service import answers_by_question
@@ -79,14 +79,8 @@ def _ask_first(project_id: str, title: str, text: str) -> None:
             ui.go_to("building")
 
 
-def _pick_photo(user: Dict, project: Dict, answers: Dict) -> Optional[bytes]:
+def _pick_photo(project: Dict, photos: List[Dict[str, Any]]) -> Optional[bytes]:
     """The room photo used in all three offers (the user chooses if there are several)."""
-    photos = list_room_photos(
-        user.get("email", ""), project.get("project_number", 1), project.get("project_name", ""), answers,
-        user_id=project.get("user_id", ""), user_name=user.get("full_name", ""), project_id=project.get("id", ""),
-    )
-    if not photos:
-        return None
     choice = photos[0]
     if len(photos) > 1:
         left, _ = st.columns([0.4, 0.6])
@@ -110,7 +104,7 @@ def _show_large(title: str, photo: bytes, after: bytes) -> None:
 def _picture(project_id: str, offer: Offer, photo: Optional[bytes], image: Optional[OfferImage]) -> None:
     """Before/after slider, or the state it is in. Never blocks: a running job is polled."""
     if photo is None or image is None:
-        ui.banner("Add a room photo on My building to see this offer in your room.", tone="info", icon="ℹ")
+        ui.banner("Upload another room photo on My building to see this offer in your room.", tone="info", icon="ℹ")
         return
     if image.ready:
         after = image.read()
@@ -214,6 +208,11 @@ def render_plan_view(user: Dict, project: Dict) -> None:
         _ask_first(project_id, "Complete your building data",
                    f"We need this on My building before we show your offers: {', '.join(missing)}.")
         return
+    photos = room_photos(user, project, answers)
+    if not photos:
+        _ask_first(project_id, "Add a photo of the room",
+                   "We need at least one room photo to show your offers. Upload it on My building.")
+        return
     offer_set = build_offers(now, dream, building, project_name, project.get("description", ""))
     if not offer_set.offers and offer_set.not_priced:
         _ask_first(project_id, f"We can't estimate this yet: {', '.join(offer_set.not_priced)}",
@@ -241,7 +240,7 @@ def render_plan_view(user: Dict, project: Dict) -> None:
 
     st.write("")
 
-    photo = _pick_photo(user, project, answers)
+    photo = _pick_photo(project, photos)
     images: Dict[str, OfferImage] = {}
     if photo:
         wishes = answers_by_question(questionnaires["dream_twin"], dream)

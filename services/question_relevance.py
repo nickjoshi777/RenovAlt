@@ -45,6 +45,9 @@ _NEEDS: Dict[str, Set[str]] = {
     "dream_lighting_concept": {"lighting"},
 }
 
+# Offers need a room photo, so this question can't be removed.
+REQUIRED_IDS = {"now_photos_upload"}
+
 # Options of "Any problems with the room?" by topic.
 _PROBLEM_TOPICS: Dict[str, Set[str]] = {
     "Drafty or cold": {"windows", "heating"},
@@ -196,5 +199,5 @@ def related_questions(twin_key: str, twin_data: Dict[str, Any], scope: List[str]
 
 def shown_questions(twin_key: str, twin_data: Dict[str, Any], scope: List[str]) -> List[Dict[str, Any]]:
     """Related questions the user has not removed."""
-    removed = set(twin_data.get("removed_ids") or [])
+    removed = set(twin_data.get("removed_ids") or []) - REQUIRED_IDS
     return [q for q in related_questions(twin_key, twin_data, scope) if q.get("id") not in removed]

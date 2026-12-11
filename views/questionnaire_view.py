@@ -23,7 +23,9 @@ from services.building_service import (
     save_building_details,
 )
 from services.chat_service import save_attachment_locally
+from services.offer_images_service import is_readable_photo, room_photos
 from services.question_relevance import (
+    REQUIRED_IDS,
     SCOPE_TOPICS,
     all_questions,
     related_questions,
@@ -270,6 +272,16 @@ def render_project_form(user: Dict, project: Dict) -> None:
         if submitted and missing:
             st.error(f"Please fill in your building data at the top: {', '.join(missing)}.")
             return
+        if submitted:
+            uploads = values["now_twin"].get("now_photos_upload") or []
+            unreadable = [f.name for f in uploads if not is_readable_photo(f.getvalue())]
+            if unreadable:
+                st.error(f"We can't open {', '.join(unreadable)}. Please remove it and upload another photo.")
+                return
+            if not uploads and not room_photos(user, project, answers):
+                st.error("Please add at least one photo of the room under \"How is it today?\". "
+                         "We need it to create your offers.")
+                return
 
     if submitted:
         email, number, name = _ctx(user, project)
@@ -296,7 +308,7 @@ def _question_editor(user: Dict, project: Dict, questionnaires: Dict[str, Any], 
         own: Dict[str, List[Dict]] = {}
         for t in TWINS:
             twin = questionnaires[t]
-            related = related_questions(t, twin, scope)
+            related = [q for q in related_questions(t, twin, scope) if q["id"] not in REQUIRED_IDS]
             before = set(twin.get("removed_ids") or [])
             # Questions about other work aren't listed here, so leave their state alone.
             removed[t] = sorted(before - {q["id"] for q in related})

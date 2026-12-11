@@ -44,6 +44,9 @@ class TestRelatedQuestions(unittest.TestCase):
     def test_removed_question_stays_away(self):
         self.assertNotIn("now_window_age", _ids("now_twin", ["Windows"], removed_ids=["now_window_age"]))
 
+    def test_photo_question_cannot_be_removed(self):
+        self.assertIn("now_photos_upload", _ids("now_twin", ["Windows"], removed_ids=["now_photos_upload"]))
+
     def test_ai_question_replaces_the_fallback_for_its_topic(self):
         data = get_fallback_questionnaires("Room")["now_twin"]
         data["questions"].append({"id": "now_ai_1", "question": "Which frames?", "type": "text",

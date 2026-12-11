@@ -721,7 +721,7 @@ def _process_user_message(
     # Prices come only from the three offers, so the chat never contradicts the Renovation plan page.
     plan_dict, offers = {}, {}
     try:
-        from services.building_service import engine_metadata, get_building_details
+        from services.building_service import engine_metadata, get_building_details, missing_fields
         from services.deterministic_engine import compute_renovation_plan
         building = get_building_details(project or {}, q_answers)
         plan_obj = compute_renovation_plan(
@@ -735,7 +735,10 @@ def _process_user_message(
             },
         )
         plan_dict = plan_obj.model_dump(include={"bill_of_quantities", "execution_sequence"})
-        if q_dream:
+        from services.offer_images_service import room_photos
+        chat_user = {"email": user_email, "full_name": user_name}
+        # Same conditions as the Renovation plan page
+        if q_dream and not missing_fields(building) and room_photos(chat_user, project or {}, q_answers):
             from services.plan_service import build_offers, offers_for_chat
             offers = offers_for_chat(build_offers(q_now, q_dream, building, project_name, project_desc))
     except Exception as plan_err:
@@ -782,7 +785,7 @@ def _process_user_message(
             "status": "In Planning / Advisory",
         },
         "renovation_plan_delta": plan_dict,
-        "renovation_offers": offers or "Not available yet: the user still has to answer the questions on My building.",
+        "renovation_offers": offers or "Not available yet: the user still has to answer the questions, complete the building data and add a room photo on My building.",
         "guardrails": {
             "must_keep_elements": [],
             "budget_limit_eur": None,

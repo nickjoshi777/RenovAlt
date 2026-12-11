@@ -75,6 +75,30 @@ def _fmt(value: Any) -> str:
 # Room photos
 # ---------------------------------------------------------------------------
 
+_NOT_IN_S3: set = set()
+
+
+def _restore_from_s3(user_email: str, project_number: int, project_name: str, attach_dir: str, original: str) -> None:
+    """Fetches an uploaded photo that isn't on this computer, e.g. after logging in on another one."""
+    name = _safe_name(original)
+    path = os.path.join(attach_dir, name)
+    if not name or path in _NOT_IN_S3:
+        return
+    try:
+        from services.s3_storage_service import get_aws_config, get_s3_attachments_prefix, get_s3_object
+        cfg = get_aws_config()
+        if not cfg.get("is_configured") or not cfg.get("bucket_name"):
+            return
+        data = get_s3_object(cfg["bucket_name"], get_s3_attachments_prefix(user_email, project_number, project_name) + name)
+        if not data:
+            _NOT_IN_S3.add(path)
+            return
+        with open(path, "wb") as f:
+            f.write(data)
+    except Exception as err:
+        print(f"[OFFER_IMAGES] Could not restore {name}: {err}")
+
+
 def list_room_photos(
     user_email: str,
     project_number: int,
@@ -92,6 +116,8 @@ def list_room_photos(
     manifest = (answers.get("now_twin") or {}).get("now_photos_upload_manifest") or []
     attach_dir = get_project_attachments_directory(user_email, project_number, project_name)
     for original in manifest:
+        if not any(os.path.isfile(os.path.join(attach_dir, os.path.basename(c))) for c in (original, _safe_name(original))):
+            _restore_from_s3(user_email, project_number, project_name, attach_dir, original)
         for candidate in (original, _safe_name(original)):
             path = os.path.join(attach_dir, os.path.basename(candidate))
             if path in seen or not os.path.isfile(path):
@@ -130,6 +156,22 @@ def list_room_photos(
         print(f"[OFFER_IMAGES] Could not load intake photos: {err}")
 
     return photos
+
+
+def room_photos(user: Dict[str, Any], project: Dict[str, Any], answers: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """All room photos of the project. Without one, no offers are shown."""
+    return list_room_photos(
+        user.get("email", ""), project.get("project_number", 1), project.get("project_name", ""), answers,
+        user_id=project.get("user_id", ""), user_name=user.get("full_name", ""), project_id=project.get("id", ""),
+    )
+
+
+def is_readable_photo(data: bytes) -> bool:
+    try:
+        normalise_photo(data)
+        return True
+    except Exception:
+        return False
 
 
 def get_must_keep_elements(project: Dict[str, Any], answers: Dict[str, Any]) -> str:

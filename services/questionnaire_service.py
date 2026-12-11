@@ -83,7 +83,7 @@ def get_static_nowtwin_questions() -> List[Dict[str, Any]]:
            help="Pick all that apply, or leave empty.",
            options=["Drafty or cold", "Too hot in summer", "Noisy", "Damp or mould",
                     "Cracks in walls", "Uneven or creaky floor", "Too few sockets"]),
-        _q("now_photos_upload", "Photos", "Photos of the room", "file_upload",
+        _q("now_photos_upload", "Photos", "Photos of the room (at least one is required)", "file_upload",
            help="Used for the before and after pictures in your offers. PNG or JPG.",
            accept_types=["png", "jpg", "jpeg"]),
     ]

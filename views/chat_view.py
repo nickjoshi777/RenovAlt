@@ -115,15 +115,6 @@ def render_chat_view():
 
 ASSISTANT_AVATAR = ":material/home:"
 
-# Button shown in the welcome message for each journey step: (label, workspace page)
-NEXT_STEP_ACTION = {
-    1: ("Describe your room", "building"),
-    2: ("Choose what to change", "plan"),
-    3: ("See costs, rules and funding", "plan"),
-    4: ("Upload and compare offers", "documents"),
-    5: ("Prepare the expert hand-off", "plan"),
-}
-
 SUGGESTIONS = {
     1: ["What should I check before renovating?", "Which measures save the most energy?", "How do I measure my room?"],
     2: ["What will it cost roughly?", "Which style suits a small room?", "What can I do myself?"],
@@ -331,9 +322,6 @@ def _render_chat_assistant_body(
             )
             if project_desc and not messages:
                 st.markdown(f"You told me: *{project_desc}*")
-            label, target = NEXT_STEP_ACTION[step]
-            if st.button(label, key=f"chat_next_step_{project_id}"):
-                ui.go_to(target)
 
         # Render message history strictly as conversational turns
         for turn in messages:

@@ -26,11 +26,6 @@ from views.questionnaire_view import (
     render_twin_form,
 )
 
-# Standard questions behind each row of the Room components table.
-_STANDARD_ROW_IDS = ["now_floor_area", "now_floor_covering", "now_window_glazing",
-                     "now_heating_system", "now_existing_defects", "now_photos_upload"]
-
-
 def _missing_values(now: Dict[str, Any], building: Dict[str, Any], shown: set) -> List[str]:
     """Missing values the user should fill in, skipping questions they removed."""
     missing = []
@@ -47,62 +42,53 @@ def _missing_values(now: Dict[str, Any], building: Dict[str, Any], shown: set) -
     return missing
 
 
-def _status(value: Any, partial: bool = False) -> ui.Html:
-    if value in (None, "", []):
-        return ui.badge("Missing", "warn")
-    if partial:
-        return ui.badge("1 value missing", "warn")
-    return ui.badge("Confirmed", "ok")
-
-
 def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, Any]]) -> List[Tuple]:
-    """One row per shown standard question, then one per project-specific or user-added question."""
+    """One row per answered question. Unanswered or removed questions get no row."""
     shown = {q.get("id") for q in questions}
-    rows = [row for qid, row in zip(_STANDARD_ROW_IDS, _standard_rows(now, room)) if qid in shown]
-    for q in questions:
-        if not (q.get("is_ai_generated") or q.get("is_custom")):
-            continue
-        value = now.get(q.get("id"))
-        text = ", ".join(map(str, value)) if isinstance(value, list) else (str(value) if value not in (None, "") else "—")
-        rows.append((ui.two_line(q.get("question", "")), room, text,
-                     "You stated" if text != "—" else "—", _status(value)))
-    return rows
+    confirmed = ui.badge("Confirmed", "ok")
+    rows: List[Tuple] = []
 
+    def add(name: str, state: Any, source: str = "You stated", status: ui.Html = confirmed) -> None:
+        rows.append((ui.two_line(name), room, state, source, status))
 
-def _standard_rows(now: Dict[str, Any], room: str) -> List[Tuple]:
-    area, height = now.get("now_floor_area"), now.get("now_ceiling_height")
-    size_bits = []
-    if area:
-        size_bits.append(f"{float(area):g} m² floor")
-    if height:
-        size_bits.append(f"{float(height):g} m ceiling")
-    size_note = "" if height or not area else "Ceiling height missing"
+    area = now.get("now_floor_area") if "now_floor_area" in shown else None
+    height = now.get("now_ceiling_height") if "now_ceiling_height" in shown else None
+    if area or height:
+        size = " · ".join(([f"{float(area):g} m² floor"] if area else [])
+                          + ([f"{float(height):g} m ceiling"] if height else []))
+        note = ""
+        if not area and "now_floor_area" in shown:
+            note = "Floor area missing"
+        elif not height and "now_ceiling_height" in shown:
+            note = "Ceiling height missing"
+        add("Room size", ui.two_line(size, note, bold=False),
+            status=ui.badge("1 value missing", "warn") if note else confirmed)
 
-    windows = now.get("now_window_glazing")
+    if "now_floor_covering" in shown and now.get("now_floor_covering"):
+        add("Floor covering", now["now_floor_covering"])
+
+    windows = now.get("now_window_glazing") if "now_window_glazing" in shown else None
     if windows == "Not sure":
-        win_state, win_source, win_status = ui.two_line("Type unknown", "We assume older double glazing", bold=False), "Estimate", ui.badge("Estimate · confirm", "warn")
-    else:
-        win_state, win_source, win_status = windows or "—", "You stated" if windows else "—", _status(windows)
+        add("Windows", ui.two_line("Type unknown", "We assume older double glazing", bold=False),
+            "Estimate", ui.badge("Estimate · confirm", "warn"))
+    elif windows:
+        add("Windows", windows)
 
-    problems = now.get("now_existing_defects") or []
+    if "now_heating_system" in shown and now.get("now_heating_system"):
+        add("Heating", now["now_heating_system"])
+    if "now_existing_defects" in shown and now.get("now_existing_defects"):
+        add("Known problems", ", ".join(now["now_existing_defects"]))
+
     photos = now.get("now_photos_upload_manifest") or []
+    if "now_photos_upload" in shown and photos:
+        add("Photos", f"{len(photos)} photo{'s' if len(photos) != 1 else ''}", "Uploaded")
 
-    def stated(v):
-        return "You stated" if v not in (None, "", []) else "—"
-
-    return [
-        (ui.two_line("Room size"), room, ui.two_line(" · ".join(size_bits) or "—", size_note, bold=False),
-         stated(area), _status(area, partial=bool(area and not height))),
-        (ui.two_line("Floor covering"), room, now.get("now_floor_covering") or "—",
-         stated(now.get("now_floor_covering")), _status(now.get("now_floor_covering"))),
-        (ui.two_line("Windows"), room, win_state, win_source, win_status),
-        (ui.two_line("Heating"), room, now.get("now_heating_system") or "—",
-         stated(now.get("now_heating_system")), _status(now.get("now_heating_system"))),
-        (ui.two_line("Known problems"), room, ", ".join(problems) if problems else "None reported",
-         stated(problems), ui.badge("Confirmed", "ok") if problems else ui.badge("Not checked", "neutral")),
-        (ui.two_line("Photos"), room, f"{len(photos)} photo{'s' if len(photos) != 1 else ''}" if photos else "—",
-         "Uploaded" if photos else "—", _status(photos)),
-    ]
+    # Project-specific and user-added questions
+    for q in questions:
+        value = now.get(q.get("id"))
+        if (q.get("is_ai_generated") or q.get("is_custom")) and value not in (None, "", []):
+            add(q.get("question", ""), ", ".join(map(str, value)) if isinstance(value, list) else str(value))
+    return rows
 
 
 def _edit_building_form(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
@@ -189,11 +175,6 @@ def render_building_view(user: Dict, project: Dict) -> None:
             if st.button("Review values", use_container_width=True, key=f"bld_review_{project_id}"):
                 st.session_state[f"bld_form_open_{project_id}"] = True
 
-    # Components
-    with st.container(border=True):
-        ui.section("Room components", "Each value shows where it came from. Confirm what you know.")
-        ui.table(["Component", "Location", "Current state", "Source", "Status"], _component_rows(now, room, questions["now_twin"]))
-
     # Room today questions
     answered = count_answered(questions["now_twin"], now)
     open_form = st.session_state.pop(f"bld_form_open_{project_id}", False) or answered < 3
@@ -207,3 +188,10 @@ def render_building_view(user: Dict, project: Dict) -> None:
             submit_label="Save room details",
             saved_message="Saved. Your plan and costs are updated.",
         )
+
+    # Components: only what the user has filled in so far
+    rows = _component_rows(now, room, questions["now_twin"])
+    if rows:
+        with st.container(border=True):
+            ui.section("Room components", "What you've told us so far, and where each value came from.")
+            ui.table(["Component", "Location", "Current state", "Source", "Status"], rows)

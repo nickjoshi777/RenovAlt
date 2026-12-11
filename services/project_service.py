@@ -9,6 +9,7 @@ import time
 import os
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 from services.database import get_connection
@@ -22,6 +23,10 @@ from services.chat_service import (
 
 PROJECT_SYNC_SECONDS = 120
 _LAST_PROJECT_SYNC: Dict[str, float] = {}
+
+# Files in a project folder that the project list and the project pages read.
+PROJECT_FILES = ["project_info.json", "chat_history.json", "project_summary.json",
+                 "questionnaires.json", "questionnaire_answers.json", "documents.json"]
 
 
 def get_user_next_project_number(user_id: str, user_email: str = "") -> int:
@@ -215,118 +220,117 @@ def update_project(
 
 def sync_user_projects_from_s3(user_id: str, user_email: str = "") -> List[Dict]:
     """
-    Synchronizes all projects belonging to the user from AWS S3 cloud storage
-    into local SQLite and project directories.
-    Guarantees that all created projects in S3 remain visible in Streamlit across logins/sessions.
+    Brings the user's projects from AWS S3 into the local database and project folders,
+    so projects from earlier sessions or other devices are listed after login.
+
+    - Rows are updated, never replaced, so the intake payload stored locally is kept.
+    - A project is dropped from the list only if it was in S3 before and is gone now (deleted
+      elsewhere). Projects that never reached S3 stay, and an unreachable S3 changes nothing.
     """
     if not user_email and user_id:
         conn = get_connection()
         try:
-            cur = conn.cursor()
-            cur.execute("SELECT email FROM users WHERE id = ?;", (user_id,))
-            u_row = cur.fetchone()
-            if u_row:
-                user_email = u_row["email"]
+            u_row = conn.execute("SELECT email FROM users WHERE id = ?;", (user_id,)).fetchone()
+            user_email = u_row["email"] if u_row else ""
         finally:
             conn.close()
-
     if not user_email:
         return []
 
     from services.s3_storage_service import (
         get_aws_config,
-        list_user_projects_from_s3,
+        get_s3_chat_prefix,
         get_s3_object,
-        get_s3_chat_key,
-    )
-    from services.chat_service import (
-        get_project_directory,
-        get_chat_history_path,
-        get_project_info_path,
+        get_s3_project_info_key,
+        list_s3_objects_under_prefix,
     )
 
     cfg = get_aws_config()
-    if not cfg.get("is_configured"):
+    bucket = cfg.get("bucket_name")
+    if not cfg.get("is_configured") or not bucket:
         return []
 
     try:
-        s3_projects = list_user_projects_from_s3(user_email)
-        bucket = cfg.get("bucket_name")
+        keys = set(list_s3_objects_under_prefix(bucket, f"{user_email.strip().lower()}/"))
+        if not keys:
+            return []  # nothing stored, or S3 could not be read
+
+        def _fetch(key: str) -> Optional[bytes]:
+            try:
+                return get_s3_object(bucket, key)
+            except Exception as exc:
+                print(f"[PROJECT SYNC] Could not read {key.rsplit('/', 2)[-2:]}: {exc}")
+                return None
+
+        with ThreadPoolExecutor(max_workers=8, thread_name_prefix="project-sync") as pool:
+            projects = []
+            for raw in pool.map(_fetch, [k for k in keys if k.endswith("/project_info.json")]):
+                try:
+                    info = json.loads(raw.decode("utf-8")) if raw else None
+                except ValueError:
+                    info = None
+                if isinstance(info, dict) and info.get("project_id") and info.get("project_name"):
+                    info["project_number"] = int(info.get("project_number") or 1)
+                    projects.append(info)
+
+            # Files this device doesn't have yet. Local files are never overwritten here.
+            downloads = []
+            for p in projects:
+                p["_dir"] = get_project_directory(user_email, p["project_number"], p["project_name"])
+                prefix = get_s3_chat_prefix(user_email, p["project_number"], p["project_name"])
+                for name in PROJECT_FILES:
+                    path = os.path.join(p["_dir"], name)
+                    if prefix + name in keys and (not os.path.exists(path) or os.path.getsize(path) <= 2):
+                        downloads.append((prefix + name, path))
+            for (_, path), raw in zip(downloads, pool.map(_fetch, [key for key, _ in downloads])):
+                if raw:
+                    with open(path, "wb") as f:
+                        f.write(raw)
 
         conn = get_connection()
         try:
             with conn:
-                s3_project_ids = set()
-                for p in s3_projects:
-                    p_id = p.get("project_id") or str(uuid.uuid4())
-                    s3_project_ids.add(p_id)
-                    p_num = int(p.get("project_number") or 1)
-                    p_name = p.get("project_name") or f"Project {p_num}"
-                    p_desc = p.get("description") or ""
-                    c_at = p.get("created_at") or datetime.now(timezone.utc).isoformat()
-                    u_at = p.get("updated_at") or c_at
-
-                    # Ensure local project folder & attachments folder exist
-                    proj_dir = get_project_directory(user_email, p_num, p_name)
-                    chat_path = get_chat_history_path(user_email, p_num, p_name)
-                    info_path = get_project_info_path(user_email, p_num, p_name)
-                    attach_dir = os.path.join(proj_dir, "attachments")
-                    os.makedirs(attach_dir, exist_ok=True)
-
-                    # Save project_info.json locally
-                    if not os.path.exists(info_path):
-                        with open(info_path, "w", encoding="utf-8") as f:
-                            json.dump(p, f, indent=2, ensure_ascii=False)
-
-                    # Pull chat_history.json from S3 if missing locally or empty
-                    if not os.path.exists(chat_path) or os.path.getsize(chat_path) <= 2:
-                        chat_key = get_s3_chat_key(user_email, p_num, p_name)
-                        chat_raw = get_s3_object(bucket, chat_key)
-                        if chat_raw:
-                            with open(chat_path, "wb") as f:
-                                f.write(chat_raw)
-                        elif not os.path.exists(chat_path):
-                            with open(chat_path, "w", encoding="utf-8") as f:
-                                json.dump([], f, indent=2, ensure_ascii=False)
-
-                    # Pull project_summary.json from S3 if missing locally
-                    summary_path = os.path.join(proj_dir, "project_summary.json")
-                    if not os.path.exists(summary_path):
-                        clean_em = user_email.strip().lower()
-                        clean_nm = re.sub(r'[/\\?%*:|"<> ]', '_', p_name.strip()).strip('_')
-                        summary_key = f"{clean_em}/{p_num}_{clean_nm}/project_summary.json"
-                        sum_raw = get_s3_object(bucket, summary_key)
-                        if sum_raw:
-                            with open(summary_path, "wb") as f:
-                                f.write(sum_raw)
-
-                    payload_str = json.dumps(p, ensure_ascii=False)
-                    # Insert or update in SQLite
+                for p in projects:
+                    now_iso = datetime.now(timezone.utc).isoformat()
+                    created = p.get("created_at") or now_iso
+                    # The same folder is the same project, even if its id differs between devices.
+                    row = conn.execute(
+                        "SELECT id FROM projects WHERE user_id = ? AND (id = ? OR (project_number = ? AND project_name = ?)) "
+                        "ORDER BY id = ? DESC LIMIT 1;",
+                        (user_id, p["project_id"], p["project_number"], p["project_name"], p["project_id"]),
+                    ).fetchone()
                     conn.execute(
                         """
-                        INSERT OR REPLACE INTO projects (
+                        INSERT INTO projects (
                             id, user_id, project_number, project_name, description,
-                            payload_json, chat_history_path, storage_path, storage_status, created_at, updated_at
+                            chat_history_path, storage_path, payload_json, storage_status, s3_sync_status,
+                            created_at, updated_at
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?);
+                        VALUES (?, ?, ?, ?, ?, ?, ?, '{}', 'active', 'synced', ?, ?)
+                        ON CONFLICT(id) DO UPDATE SET
+                            project_number = excluded.project_number,
+                            project_name = excluded.project_name,
+                            description = COALESCE(NULLIF(excluded.description, ''), projects.description),
+                            chat_history_path = excluded.chat_history_path,
+                            storage_path = excluded.storage_path,
+                            s3_sync_status = 'synced',
+                            updated_at = excluded.updated_at;
                         """,
-                        (p_id, user_id, p_num, p_name, p_desc, payload_str, chat_path, proj_dir, c_at, u_at),
+                        (row["id"] if row else p["project_id"], user_id, p["project_number"], p["project_name"],
+                         p.get("description") or "", os.path.join(p["_dir"], "chat_history.json"), p.pop("_dir"),
+                         created, p.get("updated_at") or created),
                     )
 
-                # Purge local SQLite projects that were explicitly deleted from S3
-                if s3_projects is not None:
-                    cursor = conn.cursor()
-                    cursor.execute("SELECT id FROM projects WHERE user_id = ?;", (user_id,))
-                    local_p_rows = cursor.fetchall()
-                    for lp in local_p_rows:
-                        if lp["id"] not in s3_project_ids:
-                            print(f"[PROJECT SYNC] Purging local project {lp['id']} (deleted from S3).")
-                            cursor.execute("DELETE FROM projects WHERE id = ?;", (lp["id"],))
-
+                for r in conn.execute(
+                    "SELECT id, project_number, project_name FROM projects WHERE user_id = ? AND s3_sync_status = 'synced';",
+                    (user_id,),
+                ).fetchall():
+                    if get_s3_project_info_key(user_email, r["project_number"], r["project_name"]) not in keys:
+                        print(f"[PROJECT SYNC] Removing project {r['id']} from the list (deleted from S3).")
+                        conn.execute("DELETE FROM projects WHERE id = ?;", (r["id"],))
         finally:
             conn.close()
-
-        return s3_projects
+        return projects
     except Exception as exc:
         print(f"[PROJECT SYNC] Error syncing projects from S3: {exc}")
         return []
@@ -334,7 +338,7 @@ def sync_user_projects_from_s3(user_id: str, user_email: str = "") -> List[Dict]
 
 def get_user_projects(user_id: str, user_email: str = "") -> List[Dict]:
     """
-    Returns all projects belonging to the specified user, ordered by project_number DESC.
+    Returns all projects belonging to the specified user, newest first.
     First synchronizes from AWS S3 so all cloud-persisted projects appear in the interface.
     Includes active message count from project chat history.
     """
@@ -370,7 +374,7 @@ def get_user_projects(user_id: str, user_email: str = "") -> List[Dict]:
                    created_at, updated_at
             FROM projects
             WHERE user_id = ?
-            ORDER BY COALESCE(project_number, 0) DESC, created_at DESC;
+            ORDER BY created_at DESC, COALESCE(project_number, 0) DESC;
             """,
             (user_id,),
         )

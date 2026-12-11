@@ -51,7 +51,7 @@ def _s3_key(user_email: str, project_number: int, project_name: str) -> str:
     return f"{get_s3_chat_prefix(user_email, project_number, project_name)}documents.json"
 
 
-def load_documents(user_email: str, project_number: int, project_name: str) -> Dict[str, Any]:
+def load_documents(user_email: str, project_number: int, project_name: str, check_s3: bool = True) -> Dict[str, Any]:
     path = _index_path(user_email, project_number, project_name)
     if os.path.exists(path):
         try:
@@ -63,7 +63,7 @@ def load_documents(user_email: str, project_number: int, project_name: str) -> D
                 return data
         except Exception as err:
             print(f"[DOCUMENTS] Could not read index: {err}")
-    cfg = get_aws_config()
+    cfg = get_aws_config() if check_s3 else {}
     if cfg.get("is_configured") and cfg.get("bucket_name") and path not in _S3_CHECKED:
         _S3_CHECKED.add(path)  # a missing index is looked up in S3 only once per server run
         try:

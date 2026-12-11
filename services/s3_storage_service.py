@@ -1133,13 +1133,8 @@ def sync_new_project_to_s3(
     c_at = created_at or now_iso
 
     # 1. Check if local chat history exists with messages
-    local_history_path = os.path.join(
-        "data",
-        "users",
-        sanitize_email_dir(user_email),
-        f"{project_number}_{sanitize_folder_name(project_name)}",
-        "chat_history.json",
-    )
+    from services.chat_service import get_chat_history_path
+    local_history_path = get_chat_history_path(user_email, project_number, project_name)
     local_turns: List[Dict] = []
     if os.path.exists(local_history_path):
         try:

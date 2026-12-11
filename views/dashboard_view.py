@@ -122,7 +122,7 @@ def _project_card(user, proj, fallback_number):
     p_desc = proj.get("description") or ""
     try:
         answers = load_questionnaire_answers(user_email, p_num, p_name, sync_from_s3=False)
-        step = journey_step(answers, load_documents(user_email, p_num, p_name))
+        step = journey_step(answers, load_documents(user_email, p_num, p_name, check_s3=False))
     except Exception:
         step = 1
     msgs = proj.get("message_count", 0)
@@ -189,13 +189,13 @@ def render_dashboard_view():
 
     projects = get_user_projects(user["id"], user_email=user_email)
 
-    # Keep the user profile and projects mirrored in S3 (once per session)
+    # Keep the user profile and projects that aren't in S3 yet mirrored there (once per session)
     if not st.session_state.get(f"s3_synced_user_{user_email}"):
         try:
             from services.s3_storage_service import sync_new_project_to_s3, sync_user_profile_to_s3
             sync_user_profile_to_s3(user_email=user_email, full_name=user.get("full_name", ""),
                                     user_id=user["id"], created_at=user.get("created_at"))
-            for p in projects:
+            for p in (p for p in projects if p.get("s3_sync_status") != "synced"):
                 sync_new_project_to_s3(user_email=user_email, project_number=p.get("project_number", 1),
                                        project_name=p.get("project_name", ""), project_id=p.get("id", ""),
                                        description=p.get("description", ""), user_id=user["id"],
@@ -218,6 +218,8 @@ def render_dashboard_view():
     if showing_form:
         _new_project_form(user)
         st.write("")
+        if projects:
+            ui.section("Your previous projects")
 
     if not projects:
         if not showing_form:

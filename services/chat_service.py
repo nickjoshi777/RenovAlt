@@ -15,6 +15,7 @@ Organizes repository storage so that:
 - Chat history is stored in JSON format within its respective directory: chat_history.json
 """
 
+import hashlib
 import json
 import os
 import re
@@ -58,6 +59,11 @@ def get_project_directory(user_email: str, project_number: int, project_name: st
     clean_name = sanitize_folder_name(project_name)
     folder_name = f"{num}_{clean_name}"
     project_dir = os.path.join(user_dir, folder_name)
+    # macOS and Windows treat "1_Bedroom" and "1_BedRoom" as one folder. They are different
+    # projects, so the one that came second gets its own folder.
+    if os.path.isdir(project_dir) and folder_name not in os.listdir(user_dir):
+        suffix = hashlib.sha256(folder_name.encode("utf-8")).hexdigest()[:6]
+        project_dir = os.path.join(user_dir, f"{folder_name}_{suffix}")
     os.makedirs(project_dir, exist_ok=True)
     return project_dir
 

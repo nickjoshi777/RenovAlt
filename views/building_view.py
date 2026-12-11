@@ -1,4 +1,4 @@
-# My building: building data, values needing attention, room components
+# My building: building data, the questions, room components
 """
 Everything the user tells us: the building, the room today, and what they want to
 change. The three offers on Renovation plan are based on these values.
@@ -9,16 +9,14 @@ from typing import Any, Dict, List, Tuple
 import streamlit as st
 
 from services.building_service import (
-    BUILDING_TYPES,
-    FEDERAL_STATES,
     FIELDS,
-    OWNERSHIP_ROLES,
     format_value,
     get_building_details,
+    missing_fields,
     save_building_details,
 )
 from views import ui
-from views.questionnaire_view import count_answered, load_forms, render_project_form
+from views.questionnaire_view import building_fields, count_answered, load_forms, render_project_form
 
 
 def _component_rows(now: Dict[str, Any], room: str, questions: List[Dict[str, Any]]) -> List[Tuple]:
@@ -83,34 +81,36 @@ def _wish_rows(dream: Dict[str, Any], questions: List[Dict[str, Any]]) -> List[T
 
 
 def _edit_building_form(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
-    with st.form(f"building_form_{project.get('id', '')}", border=False):
-        c1, c2 = st.columns(2)
-        b_type = c1.selectbox("Building type", BUILDING_TYPES,
-                              index=BUILDING_TYPES.index(building["building_type"]) if building.get("building_type") in BUILDING_TYPES else None,
-                              placeholder="Choose one")
-        year = c2.number_input("Year built", min_value=1500, max_value=2030, step=1,
-                               value=int(building["year_built"]) if building.get("year_built") else None,
-                               placeholder="e.g. 1968")
-        area = c1.number_input("Heated living area (m²)", min_value=10.0, max_value=2000.0, step=1.0,
-                               value=float(building["living_area"]) if building.get("living_area") else None,
-                               placeholder="e.g. 128")
-        state = c2.selectbox("Federal state", FEDERAL_STATES,
-                             index=FEDERAL_STATES.index(building["federal_state"]) if building.get("federal_state") in FEDERAL_STATES else None,
-                             placeholder="Choose one")
-        role = c1.selectbox("Your role", OWNERSHIP_ROLES,
-                            index=OWNERSHIP_ROLES.index(building["ownership_role"]) if building.get("ownership_role") in OWNERSHIP_ROLES else None,
-                            placeholder="Choose one")
-        listed = c2.selectbox("Listed building", ["No", "Yes", "Not sure"],
-                              index=["No", "Yes", "Not sure"].index(building["listed"]) if building.get("listed") in ("No", "Yes", "Not sure") else None,
-                              placeholder="Choose one")
+    project_id = project.get("id", "")
+    with st.form(f"building_form_{project_id}", border=False):
+        values = building_fields(building, f"building_edit_{project_id}")
         if st.form_submit_button("Save building data", type="primary"):
-            save_building_details(
-                user.get("email", ""), project.get("project_number", 1), project.get("project_name", ""),
-                {"building_type": b_type, "year_built": year, "living_area": area,
-                 "federal_state": state, "ownership_role": role, "listed": listed},
-            )
-            st.session_state[f"building_saved_{project.get('id', '')}"] = True
+            missing = missing_fields(values)
+            if missing:
+                st.error(f"Please fill in: {', '.join(missing)}.")
+                return
+            save_building_details(user.get("email", ""), project.get("project_number", 1),
+                                  project.get("project_name", ""), values)
+            st.session_state[f"building_saved_{project_id}"] = True
             st.rerun()
+
+
+def _building_card(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
+    """The saved building data with an Edit button, or the fields themselves while some are missing."""
+    with st.container(border=True):
+        if missing_fields(building):
+            ui.section("Building data", "Please complete this to see your three offers.")
+            _edit_building_form(user, project, building)
+            return
+        h1, h2 = st.columns([0.8, 0.2], vertical_alignment="center")
+        h1.markdown('<p class="rv-section">Building data</p>', unsafe_allow_html=True)
+        with h2:
+            with st.popover("Edit", use_container_width=True):
+                _edit_building_form(user, project, building)
+        ui.kv_grid([(label, format_value(key, building.get(key))) for key, label in FIELDS])
+        location = ", ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
+        if location:
+            st.caption(location)
 
 
 def render_building_view(user: Dict, project: Dict) -> None:
@@ -127,17 +127,21 @@ def render_building_view(user: Dict, project: Dict) -> None:
     if st.session_state.pop(f"building_saved_{project_id}", False):
         st.toast("Building data saved")
 
+    # Building data comes first. Before the first submit, missing values are part of the one form below.
+    if dream or not missing_fields(building):
+        _building_card(user, project, building)
+
     # All questions in one form
     if not dream:
-        with st.container(border=True):
-            render_project_form(user, project)
+        render_project_form(user, project)
     else:
         total = questions["now_twin"] + questions["dream_twin"]
         answered = count_answered(questions["now_twin"], now) + count_answered(questions["dream_twin"], dream)
-        if st.button("See my three offers", type="primary", icon=":material/arrow_forward:",
-                     key=f"bld_to_plan_{project_id}"):
+        if not missing_fields(building) and st.button(
+                "See my three offers", type="primary", icon=":material/arrow_forward:",
+                key=f"bld_to_plan_{project_id}"):
             ui.go_to("plan")
-        with st.expander(f"Change my answers · {answered + 1} of {len(total) + 1} answered",
+        with st.expander(f"Change my answers · {answered} of {len(total)} answered",
                          expanded=st.session_state.pop(f"bld_form_open_{project_id}", False)):
             render_project_form(user, project)
 
@@ -153,15 +157,3 @@ def render_building_view(user: Dict, project: Dict) -> None:
         with st.container(border=True):
             ui.section("What you want to change")
             ui.table(["Question", "Your answer"], [(ui.two_line(q), a) for q, a in wishes])
-
-    # Building data
-    with st.container(border=True):
-        h1, h2 = st.columns([0.8, 0.2], vertical_alignment="center")
-        h1.markdown('<p class="rv-section">Building data (optional)</p>', unsafe_allow_html=True)
-        with h2:
-            with st.popover("Edit", use_container_width=True):
-                _edit_building_form(user, project, building)
-        ui.kv_grid([(label, format_value(key, building.get(key))) for key, label in FIELDS])
-        location = ", ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
-        if location:
-            st.caption(location)

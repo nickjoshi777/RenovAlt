@@ -183,7 +183,7 @@ div[data-testid="stButtonGroup"] button { border-radius: 999px !important; }
 .rv-table-wrap { overflow-x: auto; }
 
 /* Key/value grid (building data, change facts) */
-.rv-kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px 18px; }
+.rv-kv-grid { margin-bottom: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px 18px; }
 .rv-kv .k { font-size: 0.78rem; color: var(--rv-muted); }
 .rv-kv .v { font-size: 0.98rem; font-weight: 600; color: var(--rv-ink); margin-top: 2px; }
 .rv-rows { display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }

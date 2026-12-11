@@ -1,8 +1,9 @@
 # The questions on My building
 """
-One form for everything we ask. It starts with "What do you want to renovate?"; the answer
-decides which other questions appear (services/question_relevance.py). Every choice question
-also takes the user's own words. One button saves all answers and opens the three offers.
+One form for everything we ask. What the user renovates is set when the project is started
+and decides which questions appear (services/question_relevance.py); it is not asked again here.
+Every choice question also takes the user's own words. One button saves all answers and opens
+the three offers.
 
 The form is a fragment instead of st.form, so it can react to answers without reloading the page.
 """
@@ -12,14 +13,21 @@ from typing import Any, Dict, List, Tuple
 
 import streamlit as st
 
-from services.building_service import OWNERSHIP_ROLES, get_building_details, save_building_details
+from services.building_service import (
+    BUILDING_TYPES,
+    FEDERAL_STATES,
+    LISTED_OPTIONS,
+    OWNERSHIP_ROLES,
+    get_building_details,
+    missing_fields,
+    save_building_details,
+)
 from services.chat_service import save_attachment_locally
 from services.question_relevance import (
     SCOPE_TOPICS,
     all_questions,
     related_questions,
     shown_questions,
-    split_scope,
     suggested_scope,
 )
 from services.questionnaire_service import (
@@ -28,6 +36,7 @@ from services.questionnaire_service import (
     load_questionnaire_answers,
     make_custom_question,
     save_question_setup,
+    save_scope,
     save_questionnaire_answers,
 )
 from services.s3_storage_service import save_attachment_to_s3
@@ -75,7 +84,7 @@ def count_answered(questions: List[Dict[str, Any]], saved: Dict[str, Any]) -> in
 # One question
 # ---------------------------------------------------------------------------
 
-def _choice(q: Dict[str, Any], prev: Any, key: str, multi: bool, show_label: bool = True) -> Any:
+def _choice(q: Dict[str, Any], prev: Any, key: str, multi: bool) -> Any:
     """Options plus "Something else…", which opens a box for the user's own answer."""
     label, help_text = q.get("question", "Question"), q.get("help") or None
     generic = {"other", "others", "something else", "andere", "anderes", "sonstiges"}
@@ -84,15 +93,12 @@ def _choice(q: Dict[str, Any], prev: Any, key: str, multi: bool, show_label: boo
     own = ", ".join(v for v in saved if v not in options)
     chosen = [v for v in saved if v in options] + ([OWN_ANSWER] if own else [])
     shown = options + [OWN_ANSWER]
-    visibility = "visible" if show_label else "collapsed"
 
     if len(shown) <= PILL_MAX_OPTIONS and all(len(o) <= PILL_MAX_LABEL for o in shown):
         picked = st.pills(label, shown, selection_mode="multi" if multi else "single",
-                          default=chosen if multi else (chosen[0] if chosen else None),
-                          help=help_text, label_visibility=visibility, key=key)
+                          default=chosen if multi else (chosen[0] if chosen else None), help=help_text, key=key)
     elif multi:
-        picked = st.multiselect(label, shown, default=chosen, placeholder="Choose any", help=help_text,
-                                label_visibility=visibility, key=key)
+        picked = st.multiselect(label, shown, default=chosen, placeholder="Choose any", help=help_text, key=key)
     else:
         picked = st.selectbox(label, shown, index=shown.index(chosen[0]) if chosen else None,
                               placeholder="Choose one", help=help_text, key=key)
@@ -180,16 +186,41 @@ def _store_uploads(questions: List[Dict], values: Dict[str, Any], saved: Dict[st
             values[key] = [n for n in saved.get(key) or [] if n not in names] + names
 
 
-def _building_questions(building: Dict[str, Any], key_prefix: str) -> Dict[str, Any]:
-    """Year built and role decide which funding and tax options apply to new windows."""
+def building_fields(building: Dict[str, Any], key_prefix: str) -> Dict[str, Any]:
+    """The building data fields, all required. Returns the current values."""
+    def pick(col, label: str, options: List[str], field: str) -> Any:
+        saved = building.get(field)
+        return col.selectbox(label, options, index=options.index(saved) if saved in options else None,
+                             placeholder="Choose one", key=f"{key_prefix}_{field}")
+
+    values: Dict[str, Any] = {}
     c1, c2 = st.columns(2)
-    year = c1.number_input("Year the house was built", min_value=1500, max_value=2030, step=1,
-                           value=int(building["year_built"]) if building.get("year_built") else None,
-                           placeholder="Not sure? Leave empty", key=f"{key_prefix}_year")
-    role = c2.selectbox("Your role", OWNERSHIP_ROLES, placeholder="Choose one", key=f"{key_prefix}_role",
-                        index=OWNERSHIP_ROLES.index(building["ownership_role"])
-                        if building.get("ownership_role") in OWNERSHIP_ROLES else None)
-    return {k: v for k, v in (("year_built", year), ("ownership_role", role)) if v}
+    values["building_type"] = pick(c1, "Building type", BUILDING_TYPES, "building_type")
+    values["year_built"] = c2.number_input(
+        "Year built", min_value=1500, max_value=2030, step=1,
+        value=int(building["year_built"]) if building.get("year_built") else None,
+        placeholder="e.g. 1968. An estimate is fine", key=f"{key_prefix}_year_built")
+    values["living_area"] = c1.number_input(
+        "Heated living area (m²)", min_value=10.0, max_value=2000.0, step=1.0,
+        value=float(building["living_area"]) if building.get("living_area") else None,
+        placeholder="e.g. 128. An estimate is fine", key=f"{key_prefix}_living_area")
+    values["federal_state"] = pick(c2, "Federal state", FEDERAL_STATES, "federal_state")
+    values["ownership_role"] = pick(c1, "Your role", OWNERSHIP_ROLES, "ownership_role")
+    values["listed"] = pick(c2, "Listed building", LISTED_OPTIONS, "listed")
+    return values
+
+
+def _ask_scope_once(user: Dict, project: Dict, prefix: str) -> None:
+    """
+    For projects started before the start form asked this, if their description doesn't say what
+    to renovate. The answer is fixed afterwards, like for every other project.
+    """
+    ui.section("What do you want to renovate?",
+               "Your project description doesn't say. We ask this only once, so choose everything you want to change.")
+    scope = _choice({"question": "Choose all that apply", "options": list(SCOPE_TOPICS)}, None, f"{prefix}_scope", multi=True)
+    if st.button("Continue", type="primary", disabled=not scope, key=f"{prefix}_scope_save"):
+        save_scope(*_ctx(user, project), scope=scope, project_description=project.get("description", ""))
+        st.rerun()
 
 
 @st.fragment
@@ -200,44 +231,48 @@ def render_project_form(user: Dict, project: Dict) -> None:
     prefix = f"q_{project_id}"
     saved = {t: answers.get(t) or {} for t in TWINS}
 
-    # 1. What to renovate: only what the description mentions, or everything if it names nothing we know.
-    suggested = suggested_scope(questionnaires, project.get("project_name", ""), project.get("description", ""))
-    scope_q = next(q for q in questionnaires["dream_twin"]["questions"] if q.get("id") == "dream_scope")
-    earlier = [s for s in saved["dream_twin"].get("dream_scope") or [] if s in SCOPE_TOPICS and s not in suggested]
-    scope_q = {**scope_q, "options": suggested + earlier if suggested else list(SCOPE_TOPICS)}
-    ui.section("1. What do you want to renovate?",
-               "Taken from your project description. Change it if something is wrong or missing." if suggested
-               else "Choose what you want to change, then we ask only about that.")
-    scope = _choice({**scope_q, "help": ""}, saved["dream_twin"].get("dream_scope") or suggested,
-                    f"{prefix}_scope", multi=True, show_label=False)
+    scope = _scope(questionnaires, answers, project)
     if not scope:
-        st.caption("Pick at least one thing. The other questions appear here.")
+        with st.container(border=True):
+            _ask_scope_once(user, project, prefix)
         return
 
-    # 2. and 3. Only questions about the things picked above
+    # Building data still missing is asked first, so one button submits everything.
+    building = get_building_details(project, answers)
+    building_values: Dict[str, Any] = {}
+    if not saved["dream_twin"] and missing_fields(building):
+        with st.container(border=True):
+            ui.section("Building data", "All fields are required.")
+            building_values = building_fields(building, f"{prefix}_building")
+
+    # Only questions about what this project renovates
     questions = {t: shown_questions(t, questionnaires[t], scope) for t in TWINS}
     values: Dict[str, Dict[str, Any]] = {}
-    building_values: Dict[str, Any] = {}
-    st.divider()
-    ui.section("2. How is it today?")
-    values["now_twin"] = _render_questions(questions["now_twin"], saved["now_twin"], prefix)
-    if "Windows" in split_scope(scope)[0]:
-        building_values = _building_questions(get_building_details(project, answers), prefix)
-    st.divider()
-    ui.section("3. How should it be?")
-    values["dream_twin"] = _render_questions(questions["dream_twin"], saved["dream_twin"], prefix)
-    values["dream_twin"]["dream_scope"] = scope
+    with st.container(border=not saved["dream_twin"]):
+        ui.section("1. How is it today?")
+        values["now_twin"] = _render_questions(questions["now_twin"], saved["now_twin"], prefix)
+        st.divider()
+        ui.section("2. How should it be?")
+        values["dream_twin"] = _render_questions(questions["dream_twin"], saved["dream_twin"], prefix)
+        values["dream_twin"]["dream_scope"] = scope
 
-    st.write("")
-    submit, edit, _ = st.columns([0.34, 0.26, 0.4])
-    submitted = submit.button("Update my three offers" if saved["dream_twin"] else "Create my three offers",
-                              type="primary", use_container_width=True, key=f"{prefix}_submit")
-    with edit.popover("Edit questions", icon=":material/tune:", use_container_width=True):
-        _question_editor(user, project, questionnaires, scope)
+        st.write("")
+        submit, edit, _ = st.columns([0.34, 0.26, 0.4])
+        submitted = submit.button("Update my three offers" if saved["dream_twin"] else "Create my three offers",
+                                  type="primary", use_container_width=True, key=f"{prefix}_submit")
+        with edit.popover("Edit questions", icon=":material/tune:", use_container_width=True):
+            _question_editor(user, project, questionnaires, scope)
+
+        missing = missing_fields(building_values) if building_values else []
+        if submitted and missing:
+            st.error(f"Please fill in your building data at the top: {', '.join(missing)}.")
+            return
 
     if submitted:
         email, number, name = _ctx(user, project)
         with ui.busy("Creating your three offers..."):
+            if building_values:
+                save_building_details(email, number, name, building_values)
             for t in TWINS:
                 _store_uploads(questions[t], values[t], saved[t], user, project)
                 save_questionnaire_answers(
@@ -245,8 +280,6 @@ def render_project_form(user: Dict, project: Dict) -> None:
                     project_id=project_id, project_desc=project.get("description", ""),
                     user_name=user.get("full_name", ""),
                 )
-            if building_values:
-                save_building_details(email, number, name, building_values)
         ui.go_to("plan")
 
 

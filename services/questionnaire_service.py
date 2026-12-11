@@ -399,6 +399,29 @@ def make_custom_question(twin_type: str, text: str) -> Dict[str, Any]:
     }
 
 
+def _write_questionnaires(user_email: str, project_number: int, project_name: str, data: Dict[str, Any]) -> None:
+    q_path = get_project_questionnaires_path(user_email, project_number, project_name)
+    with open(q_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    try:
+        sync_questionnaires_to_s3(user_email, project_number, project_name, data)
+    except Exception as s3_err:
+        print(f"[QUESTIONNAIRE] S3 sync notice: {s3_err}")
+
+
+def save_scope(
+    user_email: str,
+    project_number: int,
+    project_name: str,
+    scope: List[str],
+    project_description: str = "",
+) -> None:
+    """Fixes what the project renovates when its description doesn't say (locally and in S3)."""
+    data = get_or_create_project_questionnaires(user_email, project_number, project_name, project_description)
+    data["scope_options"] = scope
+    _write_questionnaires(user_email, project_number, project_name, data)
+
+
 def save_question_setup(
     user_email: str,
     project_number: int,
@@ -414,13 +437,7 @@ def save_question_setup(
         twin["removed_ids"] = removed_ids[twin_key]
         twin["questions"] = [q for q in twin["questions"] if not q.get("is_custom")] + custom_questions[twin_key]
 
-    q_path = get_project_questionnaires_path(user_email, project_number, project_name)
-    with open(q_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    try:
-        sync_questionnaires_to_s3(user_email, project_number, project_name, data)
-    except Exception as s3_err:
-        print(f"[QUESTIONNAIRE] S3 sync notice: {s3_err}")
+    _write_questionnaires(user_email, project_number, project_name, data)
 
 
 def load_questionnaire_answers(

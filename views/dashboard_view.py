@@ -8,7 +8,8 @@ import streamlit as st
 
 from services.documents_service import load_documents
 from services.project_service import create_project, delete_project, get_user_projects
-from services.questionnaire_service import load_questionnaire_answers
+from services.question_relevance import SCOPE_TOPICS, suggested_scope
+from services.questionnaire_service import load_questionnaire_answers, save_scope
 from views import ui
 from views.journey import JOURNEY, journey_step
 
@@ -68,8 +69,16 @@ def _hide_sidebar():
     )
 
 
+OTHER_WORK = "Other work"
+
+
 def _new_project_form(user):
+    """
+    Starts a project. This is the only place that asks what to renovate: My building builds its
+    questions on it. If the text doesn't say what kind of work it is, the form asks for it.
+    """
     user_email = user.get("email", "")
+    ask_work = st.session_state.get("new_project_ask_work", False)
     with st.container(border=True):
         ui.section("Start a new project", "Name the room or the work, and tell us what you have in mind.")
         with st.form("new_project_form", border=False):
@@ -77,12 +86,17 @@ def _new_project_form(user):
                                  placeholder="e.g. Bathroom, Kids room, Windows of the whole house").strip()
             desc = st.text_area("What would you like to change?", height=100,
                                 placeholder="e.g. New floor tiles, brighter lighting, and I'd like to replace the old windows.").strip()
+            picked = []
+            if ask_work:
+                picked = st.pills("What kind of work is it? Choose all that apply.", [*SCOPE_TOPICS, OTHER_WORK],
+                                  selection_mode="multi", key="new_project_work") or []
             c1, c2, _ = st.columns([0.25, 0.25, 0.5])
             submitted = c1.form_submit_button("Create project", type="primary", use_container_width=True)
             cancelled = c2.form_submit_button("Cancel", use_container_width=True)
 
     if cancelled:
         st.session_state.show_new_project_form = False
+        st.session_state.new_project_ask_work = False
         st.rerun()
     if submitted:
         if not name:
@@ -91,8 +105,15 @@ def _new_project_form(user):
         if not desc:
             st.error("Please describe what you would like to change.")
             return
+        if not picked and not suggested_scope({}, name, desc):
+            if ask_work:
+                st.error("Please choose what kind of work it is.")
+                return
+            st.session_state.new_project_ask_work = True
+            st.rerun()
         new_proj = create_project(user_id=user["id"], project_name=name, description=desc, user_email=user_email)
         st.session_state.show_new_project_form = False
+        st.session_state.new_project_ask_work = False
         try:
             from services.questionnaire_service import get_or_create_project_questionnaires
             with ui.busy("Setting up your project..."):
@@ -103,6 +124,10 @@ def _new_project_form(user):
                     project_description=desc,
                     user_name=user.get("full_name", ""),
                 )
+                if picked:
+                    # "Other work" is named after what the user wrote in the first field.
+                    save_scope(user_email, new_proj.get("project_number", 1), name,
+                               [name if p == OTHER_WORK else p for p in picked], desc)
         except Exception as err:
             print(f"[PROJECT_CREATION] Questionnaire pre-generation notice: {err}")
         try:

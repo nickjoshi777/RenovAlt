@@ -1,8 +1,8 @@
 # Which questions belong to a project
 """
-The answer to "What do you want to renovate?" decides which other questions are asked:
-new windows bring the window questions, a new floor the floor questions, and so on.
-Before it is answered, the project name and description are used to suggest what to renovate.
+What the user wants to renovate (the scope) decides which questions are asked: new windows
+bring the window questions, a new floor the floor questions, and so on. The scope is set when
+the project is started and is not asked again on My building.
 """
 
 import re
@@ -125,7 +125,10 @@ def split_scope(scope: List[str]) -> tuple:
 
 
 def suggested_scope(questionnaires: Dict[str, Any], project_name: str, description: str = "") -> List[str]:
-    """What the user seems to want to renovate: the AI's reading of the description, else keywords."""
+    """
+    What to renovate: picked on the start form or read from the description by the AI, else keywords.
+    Empty if the project doesn't say.
+    """
     ai = questionnaires.get("scope_options")
     if isinstance(ai, list) and ai:
         return [str(o) for o in ai]

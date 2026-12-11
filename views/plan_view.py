@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 
 import streamlit as st
 
-from services.building_service import FIELDS, format_value, get_building_details
+from services.building_service import FIELDS, format_value, get_building_details, missing_fields
 from services.documents_service import MEASURE_LABELS, load_documents
 from services.offer_images_service import (
     OfferImage,
@@ -209,6 +209,11 @@ def render_plan_view(user: Dict, project: Dict) -> None:
         _ask_first(project_id, "Tell us what you want to change",
                    "Answer the questions on My building and you'll see three offers here.")
         return
+    missing = missing_fields(building)
+    if missing:
+        _ask_first(project_id, "Complete your building data",
+                   f"We need this on My building before we show your offers: {', '.join(missing)}.")
+        return
     offer_set = build_offers(now, dream, building, project_name, project.get("description", ""))
     if not offer_set.offers and offer_set.not_priced:
         _ask_first(project_id, f"We can't estimate this yet: {', '.join(offer_set.not_priced)}",
@@ -221,8 +226,8 @@ def render_plan_view(user: Dict, project: Dict) -> None:
         return
 
     if offer_set.work_from_description:
-        ui.banner(f"We read what to renovate from your project description: {', '.join(offer_set.work)}. "
-                  "You can change this on My building.", tone="info", icon="ℹ")
+        ui.banner(f"We read what to renovate from your project description: {', '.join(offer_set.work)}.",
+                  tone="info", icon="ℹ")
     if offer_set.assumptions:
         ui.banner(f"Prices assume {'; '.join(offer_set.assumptions)}. "
                   "Add what you know on My building for closer prices.", tone="info", icon="ℹ")

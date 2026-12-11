@@ -8,7 +8,7 @@ edits are stored under the "building" key of questionnaire_answers.json (local +
 
 import json
 from datetime import date, datetime, timezone
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from services.chat_service import get_project_questionnaire_answers_path
 from services.questionnaire_service import load_questionnaire_answers
@@ -18,6 +18,7 @@ BUILDING_TYPES = [
     "Detached house", "Semi-detached house", "Terraced house",
     "Apartment", "Multi-family house", "Other",
 ]
+LISTED_OPTIONS = ["No", "Yes", "Not sure"]
 OWNERSHIP_ROLES = ["Owner-occupier", "Landlord", "Tenant"]
 FEDERAL_STATES = [
     "Baden-Württemberg", "Bayern", "Berlin", "Brandenburg", "Bremen", "Hamburg", "Hessen",
@@ -95,6 +96,11 @@ def format_value(key: str, value: Any) -> str:
     if key == "year_built":
         return str(int(value))
     return str(value)
+
+
+def missing_fields(details: Dict[str, Any]) -> List[str]:
+    """Labels of the building data still to fill in. All of it is required."""
+    return [label for key, label in FIELDS if details.get(key) in (None, "")]
 
 
 def engine_metadata(details: Dict[str, Any]) -> Dict[str, Any]:

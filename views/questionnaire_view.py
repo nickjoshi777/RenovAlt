@@ -207,9 +207,16 @@ def building_fields(building: Dict[str, Any], key_prefix: str) -> Dict[str, Any]
         value=float(building["living_area"]) if building.get("living_area") else None,
         placeholder="e.g. 128. An estimate is fine", key=f"{key_prefix}_living_area")
     values["federal_state"] = pick(c2, "Federal state", FEDERAL_STATES, "federal_state")
-    values["ownership_role"] = pick(c1, "Your role", OWNERSHIP_ROLES, "ownership_role")
+    c3, c4 = st.columns(2)
+    values["postal_code"] = c3.text_input(
+        "Postal code", value=str(building.get("postal_code") or ""), max_chars=5, placeholder="e.g. 10115",
+        help="Contractors need to know where the job is.", key=f"{key_prefix}_postal_code").strip()
+    values["city"] = c4.text_input("City", value=str(building.get("city") or ""), placeholder="e.g. Berlin",
+                                   key=f"{key_prefix}_city").strip()
+    c5, c6 = st.columns(2)
+    values["ownership_role"] = pick(c5, "Your role", OWNERSHIP_ROLES, "ownership_role")
     values["listed"] = pick(
-        c2, "Is the building heritage-protected (Denkmalschutz)?", LISTED_OPTIONS, "listed",
+        c6, "Is the building heritage-protected (Denkmalschutz)?", LISTED_OPTIONS, "listed",
         help_text="Protected by law because of its historic or architectural value. Most homes are not. "
                   "If you don't know, choose Not sure.")
     return values

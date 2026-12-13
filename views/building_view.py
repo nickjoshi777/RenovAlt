@@ -108,9 +108,6 @@ def _building_card(user: Dict, project: Dict, building: Dict[str, Any]) -> None:
             with st.popover("Edit", use_container_width=True):
                 _edit_building_form(user, project, building)
         ui.kv_grid([(label, format_value(key, building.get(key))) for key, label in FIELDS])
-        location = ", ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
-        if location:
-            st.caption(location)
 
 
 def render_building_view(user: Dict, project: Dict) -> None:

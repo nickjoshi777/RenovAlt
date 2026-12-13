@@ -7,6 +7,7 @@ edits are stored under the "building" key of questionnaire_answers.json (local +
 """
 
 import json
+import re
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List
 
@@ -30,6 +31,8 @@ FIELDS = [
     ("building_type", "Building type"),
     ("year_built", "Year built"),
     ("living_area", "Heated living area"),
+    ("postal_code", "Postal code"),
+    ("city", "City"),
     ("federal_state", "Federal state"),
     ("ownership_role", "Your role"),
     ("listed", "Heritage-protected"),
@@ -100,7 +103,11 @@ def format_value(key: str, value: Any) -> str:
 
 def missing_fields(details: Dict[str, Any]) -> List[str]:
     """Labels of the building data still to fill in. All of it is required."""
-    return [label for key, label in FIELDS if details.get(key) in (None, "")]
+    missing = [label for key, label in FIELDS if details.get(key) in (None, "")]
+    code = str(details.get("postal_code") or "").strip()
+    if code and not re.fullmatch(r"\d{5}", code):
+        missing.append("Postal code (5 digits)")
+    return missing
 
 
 def engine_metadata(details: Dict[str, Any]) -> Dict[str, Any]:

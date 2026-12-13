@@ -22,6 +22,7 @@ from services.offer_images_service import (
     request_offer_image,
     room_photos,
 )
+from services.brief_pdf import make_brief_pdf
 from services.plan_service import Offer, OfferSet, build_offers
 from services.questionnaire_service import answers_by_question
 from views import ui
@@ -37,40 +38,63 @@ def _short(value: Any) -> str:
     return str(value).split(" (")[0].split(" — ")[0]
 
 
-def _brief(project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict, expert: bool) -> str:
-    """Plain-text contractor brief, or a fuller hand-off for an energy/tax expert."""
-    title = "Expert hand-off" if expert else "Contractor brief"
-    lines = [f"{title}: {project.get('project_name', '')}", f"Based on offer {offer.number} ({offer.name})",
-             f"Prepared {date.today():%d.%m.%Y} with RenovAIte", "", "Building"]
-    for key, label in FIELDS:
-        v = format_value(key, building.get(key))
-        if v:
-            lines.append(f"  {label}: {v}")
-    lines += ["", "Room", f"  Floor area: {offer_set.floor_area:.1f} m²", f"  Wall area: about {offer_set.wall_area:.0f} m²"]
-    if offer_set.assumptions:
-        lines.append(f"  Assumed: {'; '.join(offer_set.assumptions)}")
-    wishes = [(k, dream.get(q)) for k, q in (("Style", "dream_design_style"), ("Colours", "dream_color_palette"),
-                                            ("Lighting", "dream_lighting_concept"), ("Keep as is", "dream_must_keep"),
-                                            ("Other wishes", "dream_additional_notes"),
-                                            ("Timeline", "dream_timeline")) if dream.get(q)]
-    if wishes:
-        lines += ["", "Wishes"] + [f"  {k}: {_short(v)}" for k, v in wishes]
-    lines += ["", "Work"]
-    for m in offer.measures:
-        line = f"  - {m.name}: {m.material}, {m.quantity}"
-        if m.legal:
-            line += f"; {m.legal}"
-        if expert:
-            line += f"; {ui.eur_range(m.cost_min, m.cost_max)} (labour {ui.eur_range(m.labour_min, m.labour_max)})"
-            if m.grant_max:
-                line += f"; possible BEG grant {ui.eur_range(m.grant_min, m.grant_max)}"
-        lines.append(line)
-    if expert:
-        lines += ["", f"Estimated total: {ui.eur_range(offer.cost_min, offer.cost_max)}",
-                  f"Possible BEG grants: {ui.eur_range(offer.grant_min, offer.grant_max)}", "", "Tax notes"]
-        lines += [f"  - {n}" for n in offer_set.tax_notes()]
-    lines += ["", "All figures are non-binding estimates, not legal or tax advice."]
-    return "\n".join(lines)
+BRIEFS = (
+    # (button label, what it's for, file name part, with prices)
+    ("For contractors (no prices)", "Send this to companies to get quotes.", "brief_for_contractors", False),
+    ("For energy advisor (with prices and funding)",
+     "For the energy-efficiency expert who applies for BEG funding, or your tax advisor.",
+     "brief_for_energy_advisor", True),
+)
+
+
+def _brief_pdf(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
+               with_prices: bool) -> bytes:
+    """The chosen offer as a PDF: for contractors without prices, for an energy advisor with prices and funding."""
+    name = project.get("project_name", "")
+    contact = user.get("full_name") or ""
+    email = user.get("email") or ""
+    location = " ".join(str(v) for v in (building.get("postal_code"), building.get("city")) if v)
+    if building.get("federal_state"):
+        location = f"{location}, {building['federal_state']}" if location else building["federal_state"]
+    if with_prices:
+        title, intro = f"Energy advisor hand-off: {name}", ""
+    else:
+        title = f"Request for a quote: {name}"
+        intro = (f"Please send your quote for the work below to {contact or 'the homeowner'}"
+                 + (f" at {email}" if email else "") + ". Please list labour costs separately.")
+    sections = [
+        ("Contact", [("Name", contact), ("Email", email), ("Location", location)]),
+        ("Building", [(label, format_value(key, building.get(key))) for key, label in FIELDS
+                      if key not in ("postal_code", "city", "federal_state")]),
+        ("Room", [("Floor area", f"{offer_set.floor_area:.1f} m²" if offer_set.floor_area else ""),
+                  ("Wall area", f"about {offer_set.wall_area:.0f} m²" if offer_set.wall_area else ""),
+                  ("Assumed", "; ".join(offer_set.assumptions))]),
+        ("Wishes", [(k, _short(dream.get(q))) for k, q in (
+            ("Style", "dream_design_style"), ("Colours", "dream_color_palette"),
+            ("Lighting", "dream_lighting_concept"), ("Keep as is", "dream_must_keep"),
+            ("Other wishes", "dream_additional_notes"), ("Timeline", "dream_timeline")) if dream.get(q)]),
+    ]
+    work = [{"name": m.name, "material": m.material, "quantity": m.quantity, "legal": m.legal,
+             "price": ui.eur_range(m.cost_min, m.cost_max), "labour": ui.eur_range(m.labour_min, m.labour_max),
+             "grant": f"Possible BEG grant {ui.eur_range(m.grant_min, m.grant_max)}" if m.grant_max else ""}
+            for m in offer.measures]
+    totals = []
+    if with_prices:
+        totals = [("Estimated total", ui.eur_range(offer.cost_min, offer.cost_max))]
+        if offer.grant_max:
+            totals.append(("Possible BEG grants", ui.eur_range(offer.grant_min, offer.grant_max)))
+    return make_brief_pdf(
+        title=title,
+        subtitle=f"Based on offer {offer.number} · {offer.name} · prepared {date.today():%d.%m.%Y} with RenovAIte",
+        intro=intro, sections=sections, work=work, show_prices=with_prices, totals=totals,
+        notes=offer_set.tax_notes() if with_prices else (),
+        footer=("All figures are non-binding estimates, not legal or tax advice." if with_prices else
+                "Quantities are estimates from the homeowner's details. Please check them on site."),
+    )
+
+
+def _brief_file(project: Dict, kind: str) -> str:
+    return f"{project.get('project_name', 'project').replace(' ', '_')}_{kind}.pdf"
 
 
 def _ask_first(project_id: str, title: str, text: str) -> None:
@@ -177,14 +201,13 @@ def _details(offer_set: OfferSet, offer: Offer) -> None:
                    "Apply before you sign a contract.")
 
 
-def _downloads(project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict) -> None:
-    with st.popover("Download for contractors", icon=":material/download:", use_container_width=True):
-        safe = project.get("project_name", "project").replace(" ", "_")
-        for label, kind, expert in (("Contractor brief", "contractor_brief", False),
-                                    ("Expert hand-off", "expert_handoff", True)):
-            st.download_button(label, _brief(project, building, offer_set, offer, dream, expert),
-                               file_name=f"{safe}_offer_{offer.number}_{kind}.txt", mime="text/plain",
+def _downloads(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict) -> None:
+    with st.popover("Download as PDF", icon=":material/download:", use_container_width=True):
+        for label, purpose, kind, with_prices in BRIEFS:
+            st.download_button(label, _brief_pdf(user, project, building, offer_set, offer, dream, with_prices),
+                               file_name=_brief_file(project, kind), mime="application/pdf",
                                use_container_width=True, key=f"offer_{kind}_{project.get('id', '')}_{offer.key}")
+            st.caption(purpose)
 
 
 def _email_offer(user: Dict, project: Dict, building: Dict, offer_set: OfferSet, offer: Offer, dream: Dict,
@@ -217,8 +240,8 @@ def _email_offer(user: Dict, project: Dict, building: Dict, offer_set: OfferSet,
             + f"<p>{e(note)}</p><p>RenovAIte</p></div>")
 
     safe = name.replace(" ", "_")
-    files = [(f"{safe}_offer_{offer.number}_contractor_brief.txt",
-              _brief(project, building, offer_set, offer, dream, False).encode("utf-8"), "text/plain")]
+    files = [(_brief_file(project, "brief_for_contractors"),
+              _brief_pdf(user, project, building, offer_set, offer, dream, False), "application/pdf")]
     if image is not None and image.ready:
         files.append((f"{safe}_offer_{offer.number}_after.jpg", image.read(), "image/jpeg"))
     sent, _ = send_email(user.get("email", ""), f"Your chosen offer for {name}: Offer {offer.number} · {offer.name}",
@@ -301,7 +324,7 @@ def render_chosen_offer(user: Dict, project: Dict, chosen: Optional[Dict[str, An
                 st.caption(f"The price changed since you chose this offer. It was {ui.eur_range(*before)}.")
             if chosen.get("emailed_at"):
                 st.caption(f"We emailed this offer to {user.get('email', '')} on {chosen['emailed_at']}.")
-            _downloads(project, building, offer_set, offer, dream)
+            _downloads(user, project, building, offer_set, offer, dream)
 
 
 def _chosen_quotes(user: Dict, project: Dict) -> List[str]:

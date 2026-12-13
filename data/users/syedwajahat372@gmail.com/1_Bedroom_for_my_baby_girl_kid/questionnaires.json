@@ -1,0 +1,391 @@
+{
+  "project_name": "Bedroom for my baby girl kid",
+  "project_description": "I want to change carpet to white and pink theme color paint and whole room with furniter as well.",
+  "generated_at": "2026-12-12T20:43:22.257574+00:00",
+  "scope_options": [
+    "Floor",
+    "Walls & paint",
+    "Furniture"
+  ],
+  "now_twin": {
+    "title": "Your room today",
+    "questions": [
+      {
+        "id": "now_floor_area",
+        "section": "Size",
+        "question": "Floor area",
+        "type": "number",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "A rough estimate is fine, e.g. 4 m × 3.5 m ≈ 14 m².",
+        "min_value": 2.0,
+        "max_value": 150.0,
+        "step": 0.5,
+        "unit": "m²"
+      },
+      {
+        "id": "now_ceiling_height",
+        "section": "Size",
+        "question": "Ceiling height",
+        "type": "number",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Most rooms are about 2.5 m.",
+        "min_value": 1.8,
+        "max_value": 4.5,
+        "step": 0.05,
+        "unit": "m"
+      },
+      {
+        "id": "now_floor_covering",
+        "section": "Current state",
+        "question": "What is on the floor now?",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Carpet",
+          "Laminate",
+          "Wood / parquet",
+          "Vinyl",
+          "Tiles",
+          "Bare floor"
+        ]
+      },
+      {
+        "id": "now_window_glazing",
+        "section": "Current state",
+        "question": "What are the windows like?",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Single-glazed",
+          "Old double-glazed",
+          "Modern double-glazed",
+          "Triple-glazed",
+          "Not sure"
+        ]
+      },
+      {
+        "id": "now_window_count",
+        "section": "Size",
+        "question": "How many windows do you want to replace?",
+        "type": "number",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Count only the windows you want to replace.",
+        "min_value": 1,
+        "max_value": 40,
+        "step": 1,
+        "integer": true
+      },
+      {
+        "id": "now_heating_system",
+        "section": "Current state",
+        "question": "How is the room heated?",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Radiator",
+          "Underfloor heating",
+          "Electric heater",
+          "No heating"
+        ]
+      },
+      {
+        "id": "now_existing_defects",
+        "section": "Current state",
+        "question": "Any problems with the room?",
+        "type": "multiselect",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Pick all that apply, or leave empty.",
+        "options": [
+          "Drafty or cold",
+          "Too hot in summer",
+          "Noisy",
+          "Damp or mould",
+          "Cracks in walls",
+          "Uneven or creaky floor",
+          "Too few sockets"
+        ]
+      },
+      {
+        "id": "now_mould_size",
+        "section": "Current state",
+        "question": "If there is mould: how large is it in total?",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Add up all patches in this room. Skip this if there is no mould.",
+        "options": [
+          "Smaller than a matchbox (under 20 cm²)",
+          "Up to half a square metre",
+          "More than half a square metre",
+          "Not sure"
+        ]
+      },
+      {
+        "id": "now_photos_upload",
+        "section": "Photos",
+        "question": "Photos of the room (at least one is required)",
+        "type": "file_upload",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Used for the before and after pictures in your offers. PNG or JPG.",
+        "accept_types": [
+          "png",
+          "jpg",
+          "jpeg"
+        ]
+      },
+      {
+        "id": "now_ai_1",
+        "section": "Room-Specific Baseline & Safety",
+        "question": "What is underneath the current carpet?",
+        "help": "Knowing the subfloor helps determine installation costs.",
+        "topics": [
+          "floor"
+        ],
+        "type": "select",
+        "options": [
+          "Concrete",
+          "Wooden floorboards",
+          "Old tiles",
+          "Not sure"
+        ],
+        "default": null,
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "now_ai_2",
+        "section": "Room-Specific Baseline & Safety",
+        "question": "Are the walls currently wallpapered?",
+        "help": "Wallpaper must be removed before painting.",
+        "topics": [
+          "walls"
+        ],
+        "type": "radio",
+        "options": [
+          "Yes, wallpapered",
+          "No, painted only",
+          "Plaster only"
+        ],
+        "default": null,
+        "required": false,
+        "is_ai_generated": true
+      }
+    ],
+    "removed_ids": []
+  },
+  "dream_twin": {
+    "title": "Your dream room",
+    "questions": [
+      {
+        "id": "dream_scope",
+        "section": "What to change",
+        "question": "What do you want to renovate?",
+        "type": "multiselect",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "help": "Your offers cover only what you pick here, and we only ask about these things.",
+        "options": [
+          "Floor",
+          "Walls & paint",
+          "Windows",
+          "Lighting",
+          "Heating",
+          "Storage"
+        ]
+      },
+      {
+        "id": "dream_design_style",
+        "section": "Look & feel",
+        "question": "Style",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Scandinavian",
+          "Japandi",
+          "Modern minimal",
+          "Classic",
+          "Cozy & warm",
+          "Not sure — suggest one"
+        ]
+      },
+      {
+        "id": "dream_color_palette",
+        "section": "Look & feel",
+        "question": "Colours",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Warm white & beige",
+          "Sage green & wood",
+          "Soft blue & white",
+          "Earthy tones",
+          "Not sure — suggest one"
+        ]
+      },
+      {
+        "id": "dream_flooring_choice",
+        "section": "Look & feel",
+        "question": "Flooring",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Oak parquet",
+          "Laminate",
+          "Vinyl",
+          "Linoleum",
+          "Carpet",
+          "Tiles",
+          "Not sure — suggest one"
+        ]
+      },
+      {
+        "id": "dream_lighting_concept",
+        "section": "Look & feel",
+        "question": "Lighting",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Warm & dimmable",
+          "Bright & practical",
+          "Smart lighting",
+          "Not sure — suggest one"
+        ]
+      },
+      {
+        "id": "dream_budget_scope",
+        "section": "Budget & timing",
+        "question": "Budget",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Under €5,000",
+          "€5,000 – €10,000",
+          "€10,000 – €20,000",
+          "Over €20,000",
+          "Not sure yet"
+        ]
+      },
+      {
+        "id": "dream_timeline",
+        "section": "Budget & timing",
+        "question": "When should it be done?",
+        "type": "select",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "options": [
+          "Within 2 months",
+          "In 3 – 6 months",
+          "No rush"
+        ]
+      },
+      {
+        "id": "dream_must_keep",
+        "section": "Anything else",
+        "question": "Anything to keep as it is?",
+        "type": "text",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "placeholder": "e.g. the wooden door, the wardrobe"
+      },
+      {
+        "id": "dream_additional_notes",
+        "section": "Anything else",
+        "question": "Other wishes",
+        "type": "textarea",
+        "required": false,
+        "is_ai_generated": false,
+        "default": null,
+        "placeholder": "e.g. a desk corner, more sockets by the bed, blackout blinds"
+      },
+      {
+        "id": "dream_ai_1",
+        "section": "Room-Specific Target Vision",
+        "question": "What new floor material is preferred?",
+        "help": "Choose a surface that is easy to clean.",
+        "topics": [
+          "floor"
+        ],
+        "type": "select",
+        "options": [
+          "Soft pink carpet",
+          "White laminate",
+          "Vinyl flooring",
+          "Real wood"
+        ],
+        "default": null,
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_ai_2",
+        "section": "Room-Specific Target Vision",
+        "question": "How much pink should be used?",
+        "help": "Decide the balance between white and pink.",
+        "topics": [
+          "walls"
+        ],
+        "type": "select",
+        "options": [
+          "One pink accent wall",
+          "All walls pink",
+          "Pink and white patterns",
+          "Pink bottom, white top"
+        ],
+        "default": null,
+        "required": false,
+        "is_ai_generated": true
+      },
+      {
+        "id": "dream_ai_3",
+        "section": "Room-Specific Target Vision",
+        "question": "What furniture pieces are required?",
+        "help": "Select items to match the new theme.",
+        "topics": [
+          "storage"
+        ],
+        "type": "multiselect",
+        "options": [
+          "Bed or Crib",
+          "Wardrobe",
+          "Toy storage",
+          "Changing table",
+          "Seating area"
+        ],
+        "default": null,
+        "required": false,
+        "is_ai_generated": true
+      }
+    ],
+    "removed_ids": []
+  }
+}

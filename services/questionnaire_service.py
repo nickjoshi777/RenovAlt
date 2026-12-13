@@ -83,6 +83,11 @@ def get_static_nowtwin_questions() -> List[Dict[str, Any]]:
            help="Pick all that apply, or leave empty.",
            options=["Drafty or cold", "Too hot in summer", "Noisy", "Damp or mould",
                     "Cracks in walls", "Uneven or creaky floor", "Too few sockets"]),
+        # Sizes = UBA Schimmelleitfaden 2024, Tabelle 8 (categories 1-3); used by the Risk agent.
+        _q("now_mould_size", "Current state", "If there is mould: how large is it in total?", "select",
+           help="Add up all patches in this room. Skip this if there is no mould.",
+           options=["Smaller than a matchbox (under 20 cm²)", "Up to half a square metre",
+                    "More than half a square metre", "Not sure"]),
         _q("now_photos_upload", "Photos", "Photos of the room (at least one is required)", "file_upload",
            help="Used for the before and after pictures in your offers. PNG or JPG.",
            accept_types=["png", "jpg", "jpeg"]),

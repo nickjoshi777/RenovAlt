@@ -1,0 +1,143 @@
+{
+  "is_empty": false,
+  "stage": "Conception & Material Options",
+  "progress_pct": 38,
+  "status_pill": "Active Advisory",
+  "narrative_headline": "Defining the Pink & White Aesthetic for a 13m² Nursery",
+  "pipeline_phases": [
+    {
+      "phase_number": 1,
+      "name": "Scope & Needs Definition",
+      "status": "Completed",
+      "progress_pct": 100,
+      "description": "Initial vision for a baby girl's room with specific color themes and furniture requirements established.",
+      "icon": "📋"
+    },
+    {
+      "phase_number": 2,
+      "name": "Site Baseline & Survey",
+      "status": "In Progress",
+      "progress_pct": 60,
+      "description": "Room dimensions (13.0 m²) confirmed; baseline for flooring transition from carpet to laminate identified.",
+      "icon": "📐"
+    },
+    {
+      "phase_number": 3,
+      "name": "Trade Specifications",
+      "status": "Active Advisory",
+      "progress_pct": 45,
+      "description": "Selection of soft blush pink wall finishes and light oak laminate flooring underway.",
+      "icon": "🔨"
+    },
+    {
+      "phase_number": 4,
+      "name": "Building Physics & Subsidies",
+      "status": "Advisory Assessment",
+      "progress_pct": 15,
+      "description": "Evaluating potential for thermal insulation improvements during floor replacement.",
+      "icon": "⚖️"
+    },
+    {
+      "phase_number": 5,
+      "name": "Execution Planning",
+      "status": "Queued",
+      "progress_pct": 0,
+      "description": "Awaiting final furniture selection and trade scheduling.",
+      "icon": "📑"
+    }
+  ],
+  "trades_matrix": [
+    {
+      "trade_key": "flooring",
+      "name": "Flooring & Subfloor",
+      "icon": "🪵",
+      "status": "Evaluating Options",
+      "progress_pct": 60,
+      "selected_spec": "Light Oak Laminate",
+      "alternatives": "White-washed Oak, Vinyl Plank",
+      "rationale": "User requested a change from carpet to a durable, light-colored surface to match the pink/white theme.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "Should we include impact sound insulation (Trittschalldämmung) under the laminate?"
+    },
+    {
+      "trade_key": "wall_treatment",
+      "name": "Wall Finishes & Paint",
+      "icon": "🎨",
+      "status": "Selected",
+      "progress_pct": 80,
+      "selected_spec": "Soft Blush Pink Paint",
+      "alternatives": "Two-tone Pink/White, Patterned Wallpaper",
+      "rationale": "Directly specified by client to align with the 'baby girl' theme.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "Would you like low-emission (Blue Angel certified) paint for the baby's health?"
+    },
+    {
+      "trade_key": "furniture",
+      "name": "Interior Furnishing",
+      "icon": "🛏️",
+      "status": "Under Evaluation",
+      "progress_pct": 20,
+      "selected_spec": "TBD (White/Pink theme)",
+      "alternatives": "Modular storage, crib/bed sets",
+      "rationale": "Client mentioned 'whole room with furniture' in the scope intent.",
+      "subsidy_eligible": false,
+      "inquiry_prompt": "Do you have specific furniture pieces in mind, or should I suggest a layout for the 13m² space?"
+    }
+  ],
+  "living_parameters": [
+    {
+      "param": "Room Area",
+      "value": "13.0 m²",
+      "confirmed": true
+    },
+    {
+      "param": "Primary Color Theme",
+      "value": "White and Pink",
+      "confirmed": true
+    },
+    {
+      "param": "Floor Material",
+      "value": "Light Oak Laminate",
+      "confirmed": true
+    },
+    {
+      "param": "Wall Finish",
+      "value": "Soft Blush Pink",
+      "confirmed": true
+    }
+  ],
+  "milestones": [
+    {
+      "stage_title": "Project Kick-off",
+      "timestamp": "2023-10-27",
+      "summary": "Syed Wajahat initiated the renovation project for a baby girl's room.",
+      "icon": "🚀",
+      "status": "Completed"
+    },
+    {
+      "stage_title": "Material Concept Defined",
+      "timestamp": "2023-10-27",
+      "summary": "Transition from carpet to laminate and pink wall theme established.",
+      "icon": "✨",
+      "status": "Completed"
+    }
+  ],
+  "interactive_prompts": [
+    {
+      "label": "Furniture Layout",
+      "prompt": "Kya aap chahte hain ke main furniture ki placement ke liye ek 2D layout plan banaoon?"
+    },
+    {
+      "label": "Health Standards",
+      "prompt": "Bachon ke kamre ke liye hum 'VOC-free' paint recommend karte hain, kya aap iska option dekhna chahenge?"
+    },
+    {
+      "label": "Lighting Needs",
+      "prompt": "Kya humein lighting (lamps ya ceiling lights) bhi is renovation mein shamil karni chahiye?"
+    }
+  ],
+  "project_name": "Bedroom for my baby girl kid",
+  "project_number": 1,
+  "client_name": "Syed Wajahat",
+  "last_updated": "2026-12-12T23:16:17.678117+00:00"
+}

@@ -1,0 +1,182 @@
+{
+  "_status": "Basic / Standard / Premium package data. All prices are EUR per unit INCL. 19% VAT, as published by COMMERCIAL cost guides (not official statistics, not quotes). Only the painters' minimum wage is an official figure. Quantities, labour hours and keywords come from cost_catalog.json. Every figure below was read on the page in 'sources' on the 'accessed' date; nothing was added from memory.",
+  "region": {"name": "Hessen", "factor": 1.0, "status": "unverified",
+             "note": "No published Hessen-specific price index was found; national guide prices are used unchanged (factor 1.0)."},
+
+  "method": {
+    "official_vs_commercial": "OFFICIAL: only the painters' minimum wage (16.13 EUR/h from 1 Jul 2026, gesetze-im-internet.de), a lower bound for labour, not a price. COMMERCIAL ESTIMATES: every price below (cost guides run by companies).",
+    "equal_split": "The market range of a job (lowest published price to highest published price, all qualities) is cut into three equal bands: Basic = lowest third, Standard = middle third, Premium = top third.",
+    "bottom_up": "Quantity x (published material price + labour). Labour = published labour-only price where the guide gives one, otherwise our labour hours x the published hourly rate of the trade.",
+    "benchmark": "Published price rows for a named quality (e.g. 'Kunststofffenster 600-1,000') are compared with the band. A difference above 'deviation_flag' is flagged.",
+    "weighted_aggregation": "The package price = weighted mean of the available estimates (band, published rows, bottom-up). Weight = method weight x source reliability. There is NO historical accuracy data yet (no finished projects), so the weights below are OUR ASSUMPTION and should be recalibrated with real quotes."
+  },
+  "weights": {"band": 1.0, "published_row": 1.0, "bottom_up": 0.5},
+  "deviation_flag": 0.25,
+  "old_source_year": 2024,
+
+  "sources": {
+    "ci_maler":   {"name": "clean-invoice.com, Maler Kosten pro m2", "url": "https://www.clean-invoice.com/wissen/allgemein/maler-kosten-pro-qm", "published": "2026-03", "vat": "incl. VAT stated", "reliability": 1.0},
+    "ci_rates":   {"name": "clean-invoice.com, Handwerker Stundenlohn 2026", "url": "https://www.clean-invoice.com/de/wissen/allgemein/handwerker-stundenlohn-kosten-2026", "published": "2026-06", "vat": "incl. VAT stated in the table (the FAQ on the same page says net: contradiction)", "reliability": 0.8},
+    "ci_fenster": {"name": "clean-invoice.com, Fenster austauschen Kosten", "url": "https://www.clean-invoice.com/wissen/allgemein/fenster-austauschen-kosten", "published": "2026-08", "vat": "not stated", "reliability": 1.0},
+    "ci_putz":    {"name": "clean-invoice.com, Innenputz Kosten pro m2", "url": "https://www.clean-invoice.com/de/wissen/allgemein/innenputz-kosten-pro-qm", "published": "2026-03", "vat": "incl. VAT stated", "reliability": 1.0},
+    "ci_tuer":    {"name": "clean-invoice.com, Tuer einbauen Kosten", "url": "https://www.clean-invoice.com/wissen/allgemein/tuer-einbauen-kosten", "published": "2026-08", "vat": "incl. VAT stated", "reliability": 1.0},
+    "ci_bad":     {"name": "clean-invoice.com, Badezimmer sanieren Kosten", "url": "https://www.clean-invoice.com/wissen/allgemein/badezimmer-sanieren-kosten", "published": "2026-03", "vat": "not stated", "reliability": 1.0},
+    "ci_elektro": {"name": "clean-invoice.com, Elektroinstallation Kosten", "url": "https://www.clean-invoice.com/wissen/allgemein/elektroinstallation-kosten", "published": "2026-03", "vat": "not stated", "reliability": 0.8},
+    "ci_kueche":  {"name": "clean-invoice.com, Kueche montieren Kosten", "url": "https://www.clean-invoice.com/wissen/allgemein/kueche-montieren-kosten", "published": "2026-03", "vat": "not stated", "reliability": 1.0},
+    "ar_maler":   {"name": "aroundhome.de, Maler Preise", "url": "https://www.aroundhome.de/maler/preise-kosten/", "published": "2026-07-30", "vat": "not stated", "reliability": 1.0},
+    "ar_fenster": {"name": "aroundhome.de, Fenster Kosten", "url": "https://www.aroundhome.de/fenster/kosten/", "published": "2025-12-08", "vat": "not stated", "reliability": 1.0},
+    "ar_boden":   {"name": "aroundhome.de, Bodenverlegung Preise", "url": "https://www.aroundhome.de/bodenverlegung/preise-kosten/", "published": "2026-09-29", "vat": "not stated", "reliability": 1.0},
+    "ar_bad":     {"name": "aroundhome.de, Badezimmer Preise", "url": "https://aroundhome.de/badezimmer/preise-kosten/", "published": "2026-02-18", "vat": "not stated", "reliability": 1.0},
+    "sa_fenster": {"name": "sanier.de, Was kostet ein Fenstereinbau", "url": "https://www.sanier.de/fenster/was-kostet-ein-fenstereinbau", "published": "2026-11", "vat": "not stated", "reliability": 1.0},
+    "toom_hk":    {"name": "toom.de, Heizkoerper austauschen", "url": "https://toom.de/selbermachen/wohnen-haushalt/waerme-energie/heizen/heizkoerper-austauschen/", "published": "2026", "vat": "site footer: incl. VAT", "reliability": 0.8},
+    "hj_hk":      {"name": "hausjournal.net, Heizkoerper austauschen Kosten", "url": "https://www.hausjournal.net/heizkoerper-austauschen-kosten", "published": "2022-11-09", "vat": "not stated", "reliability": 0.5},
+    "hj_daemm":   {"name": "hausjournal.net, Innendaemmung Kosten", "url": "https://www.hausjournal.net/innendaemmung-kosten", "published": "2022-04-23", "vat": "not stated", "reliability": 0.5},
+    "w42_daemm":  {"name": "42watt.de, Innendaemmung 2026", "url": "https://42watt.de/magazin/innendaemmung", "published": "2026-08-05", "vat": "not stated", "reliability": 0.8},
+    "tl_schrank": {"name": "trustlocal.de, Schreiner Kosten", "url": "https://trustlocal.de/kosten/schreiner-kosten/", "published": "2026-12-11", "vat": "not stated (worked example is net)", "reliability": 0.6},
+    "official_mindestlohn": {"name": "TV Mindestlohn Maler- und Lackiererhandwerk (gesetze-im-internet.de)", "url": "https://www.gesetze-im-internet.de", "published": "2026-07-01", "vat": "wage, not a price", "reliability": 1.0, "official": true}
+  },
+  "accessed": "2026-12-12",
+  "unreachable": ["my-hammer.de (HTTP 403, 2 pages)", "co2online.de Innendaemmung (HTTP 503)"],
+
+  "trade_rates": {
+    "_note": "Published billed hourly rates per trade, EUR/h INCL. VAT (clean-invoice.com table). Official floor for comparison: painters' minimum wage 16.13 EUR/h gross pay from 1 Jul 2026 (a wage, not a billed rate).",
+    "painter":     {"min": 45, "max": 65, "source": "ci_rates"},
+    "electrician": {"min": 55, "max": 85, "source": "ci_rates"},
+    "plumber":     {"min": 55, "max": 90, "source": "ci_rates"},
+    "heating":     {"min": 60, "max": 95, "source": "ci_rates"},
+    "tiler":       {"min": 50, "max": 75, "source": "ci_rates"},
+    "carpenter":   {"min": 55, "max": 85, "source": "ci_rates"}
+  },
+
+  "items": {
+    "painting": {
+      "trade": "painter",
+      "market": {"min": 8, "max": 28, "basis": "Lowest standard emulsion price to highest premium-paint price", "sources": ["ci_maler", "ar_maler"]},
+      "packages": {
+        "basic":    {"spec": "Standard emulsion paint (Dispersionsfarbe), 2 coats, minor filling", "rows": [{"min": 8, "max": 15, "source": "ci_maler", "label": "Waende streichen, Dispersionsfarbe"}, {"min": 10, "max": 15, "source": "ar_maler", "label": "einfacher Innenanstrich vorbereiteter Waende"}]},
+        "standard": {"spec": "Quality emulsion, filling and priming, clean edges", "rows": []},
+        "premium":  {"spec": "High-quality paint (e.g. low-emission / high opacity), smooth finish", "rows": [{"min": 15, "max": 28, "source": "ar_maler", "label": "hochwertige Farbe"}]}
+      }
+    },
+    "ceiling": {
+      "trade": "painter",
+      "market": {"min": 8, "max": 25, "basis": "Published extremes for ceiling painting", "sources": ["ci_maler"]},
+      "packages": {
+        "basic":    {"spec": "Standard emulsion, 2 coats", "rows": []},
+        "standard": {"spec": "Quality emulsion, filling and priming", "rows": [{"min": 10, "max": 18, "source": "ci_maler", "label": "Decke streichen (typical range)"}]},
+        "premium":  {"spec": "High-quality paint, smooth finish", "rows": []}
+      }
+    },
+    "flooring": {
+      "trade": null,
+      "market": {"min": 45, "max": 280, "basis": "Remove old 5-25 + level 15-35 + new floor incl. material and laying 25-130 (standard) up to 220 (premium) EUR/m2", "sources": ["ar_boden"]},
+      "packages": {
+        "basic":    {"spec": "Laminate, floating", "rows": [],
+                     "material": {"min": 5, "max": 80, "source": "ar_boden", "label": "Laminat, material only"},
+                     "labour":   {"min": 30, "max": 85, "source": "ar_boden", "label": "remove 5-25 + level 15-35 + lay laminate 10-25"}},
+        "standard": {"spec": "Click vinyl (rigid), floating", "rows": [],
+                     "material": {"min": 18, "max": 60, "source": "ar_boden", "label": "Klick-Vinyl, material only"},
+                     "labour":   {"min": 32, "max": 85, "source": "ar_boden", "label": "remove 5-25 + level 15-35 + lay click vinyl 12-25"}},
+        "premium":  {"spec": "Multi-layer parquet, glued", "rows": [],
+                     "material": {"min": 40, "max": 120, "source": "ar_boden", "label": "Mehrschichtparkett, material only"},
+                     "labour":   {"min": 45, "max": 110, "source": "ar_boden", "label": "remove 5-25 + level 15-35 + lay parquet glued 25-50"}}
+      }
+    },
+    "windows": {
+      "trade": null,
+      "market": {"min": 600, "max": 1700, "basis": "Triple glazed, 1.2 x 1.3 m, incl. removal and fitting: PVC 600-1,000 up to wood-aluminium 1,100-1,700", "sources": ["ci_fenster"]},
+      "packages": {
+        "basic":    {"spec": "PVC frame, triple glazing", "rows": [{"min": 600, "max": 1000, "source": "ci_fenster", "label": "Kunststofffenster"}],
+                     "material": {"min": 250, "max": 700, "source": "sa_fenster", "label": "Kunststoff, material (glazing type not stated)"},
+                     "labour":   {"min": 200, "max": 500, "source": "sa_fenster", "label": "Kunststoff, Einbau"}},
+        "standard": {"spec": "Wooden frame, triple glazing", "rows": [{"min": 750, "max": 1200, "source": "ci_fenster", "label": "Holzfenster"}],
+                     "material": {"min": 400, "max": 900, "source": "sa_fenster", "label": "Holz, material (glazing type not stated)"},
+                     "labour":   {"min": 250, "max": 600, "source": "sa_fenster", "label": "Holz, Einbau"}},
+        "premium":  {"spec": "Wood-aluminium frame, triple glazing", "rows": [{"min": 1100, "max": 1700, "source": "ci_fenster", "label": "Holz-Alu-Fenster"}],
+                     "material": {"min": 700, "max": 1500, "source": "sa_fenster", "label": "Holz-Alu, material (glazing type not stated)"},
+                     "labour":   {"min": 300, "max": 700, "source": "sa_fenster", "label": "Holz-Alu, Einbau"}}
+      }
+    },
+    "heating": {
+      "trade": "heating",
+      "market": {"min": 300, "max": 800, "basis": "One radiator incl. fitting: 300-600 (toom, 2026); 400-800 on average (hausjournal, 2022)", "sources": ["toom_hk", "hj_hk"]},
+      "packages": {
+        "basic":    {"spec": "Standard panel radiator, manual thermostatic valve", "rows": [{"min": 300, "max": 600, "source": "toom_hk", "label": "Heizkoerper inkl. Montage und Entsorgung"}],
+                     "labour": {"min": 50, "max": 200, "source": "hj_hk", "label": "Austausch pro Heizkoerper (Arbeit und Montage)"}},
+        "standard": {"spec": "Panel radiator with better output class, new thermostatic valve", "rows": [{"min": 400, "max": 800, "source": "hj_hk", "label": "Heizkoerper austauschen, Durchschnitt"}],
+                     "labour": {"min": 50, "max": 200, "source": "hj_hk", "label": "Austausch pro Heizkoerper (Arbeit und Montage)"}},
+        "premium":  {"spec": "Design or low-temperature radiator, smart thermostat", "rows": [],
+                     "labour": {"min": 50, "max": 200, "source": "hj_hk", "label": "Austausch pro Heizkoerper (Arbeit und Montage)"}}
+      }
+    },
+    "insulation": {
+      "trade": null,
+      "market": {"min": 55, "max": 130, "basis": "Installed incl. labour, by insulation material (aerogel 250-400 excluded as special case)", "sources": ["w42_daemm"]},
+      "packages": {
+        "basic":    {"spec": "Mineral wool with vapour barrier", "rows": [{"min": 55, "max": 90, "source": "w42_daemm", "label": "Mineralwolle mit Dampfbremse, eingebaut"}, {"min": 70, "max": 140, "source": "hj_daemm", "label": "dampfdichte Schale"}]},
+        "standard": {"spec": "Calcium silicate boards (capillary active)", "rows": [{"min": 70, "max": 120, "source": "w42_daemm", "label": "Kalziumsilikat, eingebaut"}]},
+        "premium":  {"spec": "Wood fibre boards (vapour open)", "rows": [{"min": 80, "max": 130, "source": "w42_daemm", "label": "Holzfaser, eingebaut"}, {"min": 100, "max": 200, "source": "hj_daemm", "label": "diffusionsoffene Schale"}]}
+      }
+    },
+    "lighting": {
+      "trade": "electrician",
+      "derived": true,
+      "market": {"min": 170, "max": 640, "basis": "OUR bundle of 4 points (3 sockets + 1 ceiling light) priced with published unit prices: replace socket 40-80, new flush socket 80-180, connect ceiling light 50-100", "sources": ["ci_elektro"]},
+      "packages": {
+        "basic":    {"spec": "Replace 3 existing sockets + connect 1 ceiling light", "rows": [{"min": 170, "max": 340, "source": "ci_elektro", "label": "3 x Steckdose tauschen 40-80 + Deckenlampe 50-100"}]},
+        "standard": {"spec": "3 new flush sockets + connect 1 ceiling light", "rows": [{"min": 290, "max": 550, "source": "ci_elektro", "label": "3 x Steckdose neu 80-150 + Deckenlampe 50-100"}]},
+        "premium":  {"spec": "3 new flush sockets (upper price) + 1 ceiling light", "rows": [{"min": 350, "max": 640, "source": "ci_elektro", "label": "3 x Steckdose neu 100-180 + Deckenlampe 50-100"}]}
+      }
+    },
+    "plaster": {
+      "trade": "painter",
+      "market": {"min": 15, "max": 49, "basis": "Single coat 10-15 mm incl. material: gypsum machine 15-26 up to clay plaster 26-49", "sources": ["ci_putz"]},
+      "packages": {
+        "basic":    {"spec": "Gypsum plaster, machine applied", "rows": [{"min": 15, "max": 26, "source": "ci_putz", "label": "Gipsputz Maschinenputz"}]},
+        "standard": {"spec": "Gypsum plaster, hand applied", "rows": [{"min": 21, "max": 36, "source": "ci_putz", "label": "Gipsputz Handauftrag"}]},
+        "premium":  {"spec": "Clay or lime plaster", "rows": [{"min": 26, "max": 49, "source": "ci_putz", "label": "Lehmputz"}, {"min": 23, "max": 38, "source": "ci_putz", "label": "Kalkputz"}]}
+      }
+    },
+    "doors": {
+      "trade": "carpenter",
+      "market": {"min": 250, "max": 1100, "basis": "Interior door with frame, fitted complete: CPL 250-450 up to solid wood 550-1,100", "sources": ["ci_tuer"]},
+      "packages": {
+        "basic":    {"spec": "CPL door, white, with frame", "rows": [{"min": 250, "max": 450, "source": "ci_tuer", "label": "Innentuer Standard CPL, mit Einbau komplett"}],
+                     "material": {"min": 120, "max": 250, "source": "ci_tuer", "label": "Tuer + Zarge, material only"}},
+        "standard": {"spec": "Veneered door with frame", "rows": [{"min": 400, "max": 700, "source": "ci_tuer", "label": "furniert, mit Einbau komplett"}]},
+        "premium":  {"spec": "Solid wood door with frame", "rows": [{"min": 550, "max": 1100, "source": "ci_tuer", "label": "Vollholz, mit Einbau komplett"}]}
+      }
+    },
+    "wardrobe": {
+      "trade": "carpenter",
+      "market": {"min": 800, "max": 10000, "basis": "Built-in wardrobe: simple straight wall 800-1,500 up to full-height solid wood 3,000-10,000", "sources": ["tl_schrank"]},
+      "packages": {
+        "basic":    {"spec": "Coated panels, straight wall", "rows": [{"min": 800, "max": 1500, "source": "tl_schrank", "label": "einfach, beschichtete Platten, gerade Wand"}]},
+        "standard": {"spec": "Made to measure for a niche or sloped ceiling", "rows": [{"min": 1500, "max": 5000, "source": "tl_schrank", "label": "mit Dachschraege oder Nische"}]},
+        "premium":  {"spec": "Full height, solid wood, special fittings", "rows": [{"min": 3000, "max": 10000, "source": "tl_schrank", "label": "raumhoch, Massivholz, Sonderausstattung"}]}
+      }
+    },
+    "bathroom": {
+      "trade": "plumber",
+      "market": {"min": 900, "max": 3500, "basis": "Complete refurbishment incl. strip-out, plumbing, tiles and electrics, budget to premium/wellness", "sources": ["ci_bad", "ar_bad"]},
+      "packages": {
+        "basic":    {"spec": "Budget/standard sanitary ware and tiles", "rows": [{"min": 900, "max": 1300, "source": "ci_bad", "label": "Budget/Standard"}, {"min": 1200, "max": 1200, "source": "ar_bad", "label": "Standard"}]},
+        "standard": {"spec": "Mid-range sanitary ware, large-format tiles", "rows": [{"min": 1300, "max": 2200, "source": "ci_bad", "label": "Mittelklasse"}, {"min": 2000, "max": 2000, "source": "ar_bad", "label": "gehoben"}]},
+        "premium":  {"spec": "Premium / wellness fittings", "rows": [{"min": 2200, "max": 3500, "source": "ci_bad", "label": "Premium/Wellness"}, {"min": 3500, "max": 3500, "source": "ar_bad", "label": "Luxus"}]}
+      }
+    },
+    "kitchen": {
+      "trade": null,
+      "market": {"min": 3000, "max": 30000, "basis": "Kitchen incl. appliances and fitting, budget to premium; water and electrical connections not included", "sources": ["ci_kueche"]},
+      "kitchen_run_m": 4,
+      "packages": {
+        "basic":    {"spec": "Budget kitchen incl. appliances", "rows": [{"min": 3000, "max": 7000, "source": "ci_kueche", "label": "Budget"}],
+                     "labour": {"min": 600, "max": 1000, "source": "ci_kueche", "label": "freier Kuechenmonteur 150-250 EUR/lfm x 4 m (4 m is our assumption)"}},
+        "standard": {"spec": "Mid-range kitchen incl. appliances", "rows": [{"min": 7000, "max": 15000, "source": "ci_kueche", "label": "Mittelklasse"}],
+                     "labour": {"min": 800, "max": 1400, "source": "ci_kueche", "label": "Kuechenstudio 200-350 EUR/lfm x 4 m (4 m is our assumption)"}},
+        "premium":  {"spec": "Premium kitchen incl. appliances", "rows": [{"min": 15000, "max": 30000, "source": "ci_kueche", "label": "Premium"}],
+                     "labour": {"min": 800, "max": 1400, "source": "ci_kueche", "label": "Kuechenstudio 200-350 EUR/lfm x 4 m (4 m is our assumption)"}}
+      }
+    }
+  }
+}

@@ -128,6 +128,7 @@ WORKSPACE_PAGES = [
     ("chat", "Assistant", ":material/chat_bubble:", "assistant"),
     ("building", "My building", ":material/home:", "building"),
     ("plan", "Renovation plan", ":material/format_list_bulleted:", "plan"),
+    ("agents", "AI agents", ":material/smart_toy:", "agents"),
     ("documents", "Documents and offers", ":material/description:", "documents"),
 ]
 # Older tab names still stored in some sessions.
@@ -201,13 +202,18 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
         from views.plan_view import render_plan_view
         render_plan_view(user=user, project=project)
 
+    def _page_agents():
+        st.session_state.project_workspace_tab = "agents"
+        from views.agents_view import render_agents_view
+        render_agents_view(user=user, project=project)
+
     def _page_documents():
         st.session_state.project_workspace_tab = "documents"
         from views.documents_view import render_documents_view
         render_documents_view(user=user, project=project)
 
     renderers = {"chat": _page_chat, "building": _page_building,
-                 "plan": _page_plan, "documents": _page_documents}
+                 "plan": _page_plan, "agents": _page_agents, "documents": _page_documents}
     pages = {
         key: st.Page(renderers[key], title=title, icon=icon, url_path=path, default=(current == key))
         for key, title, icon, path in WORKSPACE_PAGES

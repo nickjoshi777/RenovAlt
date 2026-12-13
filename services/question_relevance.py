@@ -39,6 +39,7 @@ _NEEDS: Dict[str, Set[str]] = {
     "now_window_glazing": {"windows"},
     "now_window_count": {"windows"},
     "now_heating_system": {"heating"},
+    "now_mould_size": {"windows", "walls", "floor"},     # same topics as the "Damp or mould" problem
     "dream_design_style": {"floor", "walls", "lighting", "storage"},
     "dream_color_palette": {"floor", "walls", "storage"},
     "dream_flooring_choice": {"floor"},

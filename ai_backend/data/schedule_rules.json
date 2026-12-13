@@ -1,0 +1,24 @@
+{
+  "_status": "ASSUMPTIONS: typical trade sequence, working hours and waiting times. NOT from an official table: confirm with your contractor.",
+  "hours_per_work_day": 8,
+  "crew_size": 1,
+  "crew_note": "One tradesperson at a time; trades follow each other. Two people on the same job would roughly halve the working days.",
+  "prep_days": 14,
+  "prep_note": "Time to collect 2-3 quotes, choose a contractor and book a slot.",
+  "workdays_per_week": 5,
+  "phases": {
+    "setup":      {"order": 0,  "name": "Site set-up and protection", "wait_days": 0, "lead_days": 0},
+    "heating":    {"order": 10, "name": "Heating work",               "wait_days": 0, "lead_days": 14},
+    "lighting":   {"order": 15, "name": "Electrical and lighting",    "wait_days": 0, "lead_days": 7},
+    "windows":    {"order": 20, "name": "Window replacement",         "wait_days": 0, "lead_days": 28},
+    "insulation": {"order": 30, "name": "Wall insulation",            "wait_days": 2, "lead_days": 7},
+    "plaster":    {"order": 40, "name": "Plastering",                 "wait_days": 5, "lead_days": 0},
+    "bathroom":   {"order": 45, "name": "Bathroom (plumbing, tiles)", "wait_days": 3, "lead_days": 14},
+    "kitchen":    {"order": 46, "name": "Kitchen fitting",            "wait_days": 0, "lead_days": 28},
+    "ceiling":    {"order": 50, "name": "Ceiling",                    "wait_days": 1, "lead_days": 0},
+    "painting":   {"order": 60, "name": "Painting walls",             "wait_days": 1, "lead_days": 0},
+    "flooring":   {"order": 70, "name": "Flooring",                   "wait_days": 1, "lead_days": 7},
+    "doors":      {"order": 75, "name": "Interior doors",             "wait_days": 0, "lead_days": 14},
+    "wardrobe":   {"order": 80, "name": "Built-in wardrobe",          "wait_days": 0, "lead_days": 21}
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "now_twin": {
+    "now_floor_area": 13.0,
+    "now_ai_1": "Wooden floorboards",
+    "now_ai_2": "No, painted only",
+    "now_floor_covering": "Wood / parquet",
+    "now_photos_upload_manifest": [
+      "WhatsApp Image 2026-11-22 at 12.04.02.jpeg"
+    ]
+  },
+  "dream_twin": {
+    "dream_scope": [
+      "Floor",
+      "Walls & paint",
+      "Furniture"
+    ],
+    "dream_additional_notes": "Edit this photo of a real room to show it after a professional renovation and interior styling.\n\nKEEP: camera angle, room shape and size, the window, radiator and wall pipes in the same places.\nREMOVE: clothes, bags, bottles, cables, the fan, loose items, the foam floor mats and the window foil.\nCHANGE: walls repaired and painted soft blush pink (matt), pipes painted to match; white ceiling; light oak laminate floor; sheer white and soft pink curtains; warm pendant light.\nSTYLE: aesthetic, soft and tidy; blush pink, white, cream and light wood with gold accents; warm cosy light. Keep the bed and desk in place but styled to match; add pink-and-white bedding, a small rug and one plant.\n\nRealistic for a Balanced renovation of a German flat. Photorealistic, natural light, no text, no people.\nAlso calculate budget for this and risk and time"
+  },
+  "last_updated": "2026-12-12T23:13:23.062503+00:00",
+  "building": {
+    "building_type": "Apartment",
+    "year_built": 2010,
+    "living_area": 13.0,
+    "federal_state": "Hessen",
+    "ownership_role": "Tenant",
+    "listed": "Not sure"
+  },
+  "project_name": "Bedroom for my baby girl kid",
+  "project_number": 1
+}

@@ -33,7 +33,7 @@ from services.s3_storage_service import (
     get_s3_attachments_prefix,
 )
 from services.summary_service import load_project_summary
-from views.journey import JOURNEY, journey_step
+from views.journey import journey_step
 from views.ui import busy, thinking_html
 
 
@@ -239,6 +239,7 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
 
     answers = load_questionnaire_answers(user_email, project_number, project_name, sync_from_s3=False)
     building = get_building_details(project, answers)
+    # Only used to pick chat suggestions; it isn't shown to the user.
     st.session_state["workspace_step"] = journey_step(answers, load_documents(user_email, project_number, project_name))
 
     with st.sidebar:
@@ -248,13 +249,12 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
                                  building.get("federal_state")) if b]
         if building.get("year_built"):
             meta_bits.insert(1, f"Built {int(building['year_built'])}")
-        step = st.session_state["workspace_step"]
+        details = " · ".join(meta_bits)
         st.markdown(
-            f"""<div class="rv-project-card">
-                <div class="k">Project · step {step} of {len(JOURNEY)}</div>
-                <div class="n">{html.escape(project_name)}</div>
-                <div class="m">{html.escape(" · ".join(meta_bits) or JOURNEY[step - 1])}</div>
-            </div>""",
+            '<div class="rv-project-card"><div class="k">Project</div>'
+            f'<div class="n">{html.escape(project_name)}</div>'
+            + (f'<div class="m">{html.escape(details)}</div>' if details else "")
+            + "</div>",
             unsafe_allow_html=True,
         )
         c1, c2 = st.columns(2)
@@ -306,8 +306,7 @@ def _render_chat_assistant_body(
 
     from views import ui
 
-    step = st.session_state.get("workspace_step", 1)
-    ui.page_header(project_name, f"Step {step} of {len(JOURNEY)} · {JOURNEY[step - 1]}")
+    ui.page_header(project_name, project_desc)
     # Marker: the reply streams in on this page, so the full-screen loading overlay stays off.
     st.markdown('<span class="rv-chat-page"></span>', unsafe_allow_html=True)
 
@@ -382,7 +381,7 @@ def _render_chat_assistant_body(
     popover_files = None
     suggestion = st.pills(
         "Suggestions",
-        _suggestions_for(user_email, project, messages, step),
+        _suggestions_for(user_email, project, messages, st.session_state.get("workspace_step", 1)),
         key=f"chat_suggest_{project_id}_{len(messages)}",
         label_visibility="collapsed",
     )

@@ -9,6 +9,22 @@ import streamlit as st
 from services.auth_service import login_user, register_user
 
 
+def _load_projects_then_open(user):
+    """
+    Loads the user's projects while the login page is still showing, behind a loading screen.
+    Otherwise the login form stays visible next to the half-drawn projects page until loading ends.
+    """
+    from views import ui
+    from views.dashboard_view import prepare_dashboard
+    with ui.busy("Signing you in...", cover=True):
+        try:
+            prepare_dashboard(user)
+        except Exception as err:
+            print(f"[AUTH] Preparing projects failed: {err}")
+    st.session_state.cover_next_page = True  # the projects page keeps the cover until it's drawn
+    st.rerun()
+
+
 def render_auth_view():
     """Renders the professional enterprise Login and Registration view."""
     # Custom CSS for spacious, enterprise-grade authentication interface
@@ -188,8 +204,7 @@ def render_auth_view():
                     if success and user_data:
                         st.session_state.authenticated_user = user_data
                         st.session_state.app_view = "dashboard"
-                        st.success("Authentication successful. Redirecting to your dashboard...")
-                        st.rerun()
+                        _load_projects_then_open(user_data)
                     else:
                         st.error(message)
 
@@ -252,7 +267,6 @@ def render_auth_view():
                     if success and user_data:
                         st.session_state.authenticated_user = user_data
                         st.session_state.app_view = "dashboard"
-                        st.success("Account created successfully. Redirecting to your dashboard...")
-                        st.rerun()
+                        _load_projects_then_open(user_data)
                     else:
                         st.error(message)

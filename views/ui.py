@@ -140,14 +140,15 @@ def go_to(page: str, prompt: str = ""):
 
 
 @contextmanager
-def busy(message: str = "Working on it...") -> Iterator[None]:
+def busy(message: str = "Working on it...", cover: bool = False) -> Iterator[None]:
     """
     Shows the RenovAIte logo in the middle of the screen while the block runs.
     It fades in after a short delay, so quick operations don't flash it.
+    cover=True hides the page behind it at once, for switching between pages (e.g. after signing in).
     """
     placeholder = st.empty()
     placeholder.markdown(
-        f'<div class="rv-busy" role="status" aria-live="polite"><div class="rv-busy-card">'
+        f'<div class="rv-busy{" cover" if cover else ""}" role="status" aria-live="polite"><div class="rv-busy-card">'
         f'<div class="rv-busy-logo">{LOGO_SVG}</div><div class="rv-busy-text">{esc(message)}</div>'
         f"</div></div>",
         unsafe_allow_html=True,

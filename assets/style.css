@@ -71,6 +71,10 @@ section[data-testid="stSidebar"] .stButton button[kind="tertiary"] {
     border: none !important; justify-content: flex-start !important; padding-left: 0.75rem !important;
     font-weight: 500 !important; font-size: 0.92rem !important;
 }
+section[data-testid="stSidebar"] .stButton button[kind="tertiary"] > div,
+section[data-testid="stSidebar"] .stButton button[kind="tertiary"] > div > span {
+    justify-content: flex-start !important; text-align: left !important;
+}
 section[data-testid="stSidebar"] .stButton button[kind="tertiary"] p { text-align: left; }
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color: #9DB4BC !important; }
 
@@ -214,7 +218,7 @@ div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
 }
 div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
     background: var(--rv-teal); color: #FFFFFF; border-radius: 16px 16px 4px 16px;
-    padding: 10px 16px; margin-left: auto; max-width: 75%; flex: 0 1 auto;
+    padding: 10px 16px; margin: 0 0 0 auto !important; max-width: 75%; flex: 0 1 auto;
 }
 div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] * {
     color: #FFFFFF !important;
@@ -279,6 +283,7 @@ div[data-testid="stExpander"] summary p { font-weight: 600 !important; }
     backdrop-filter: blur(2px);
     opacity: 0; animation: rv-fade-in 0.2s ease-out 0.35s forwards;
 }
+.rv-busy.cover { background: var(--rv-bg); backdrop-filter: none; opacity: 1; animation: none; }
 .rv-busy-card {
     display: flex; flex-direction: column; align-items: center; gap: 14px;
     background: #FFFFFF; border: 1px solid var(--rv-line); border-radius: 20px;

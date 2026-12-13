@@ -1,17 +1,15 @@
 # Projects overview
 """
 The signed-in user's renovation projects: start a new one, open, edit the intake
-form, or delete. Each project shows where it stands in the five-step journey.
+form, or delete.
 """
 
 import streamlit as st
 
-from services.documents_service import load_documents
 from services.project_service import create_project, delete_project, get_user_projects
 from services.question_relevance import SCOPE_TOPICS, suggested_scope
-from services.questionnaire_service import load_questionnaire_answers, save_scope
+from services.questionnaire_service import save_scope
 from views import ui
-from views.journey import JOURNEY, journey_step
 
 try:
     from state import logout, open_project_chat
@@ -145,18 +143,13 @@ def _project_card(user, proj, fallback_number):
     p_num = proj.get("project_number") or fallback_number
     p_name = proj.get("project_name") or "Untitled project"
     p_desc = proj.get("description") or ""
-    try:
-        answers = load_questionnaire_answers(user_email, p_num, p_name, sync_from_s3=False)
-        step = journey_step(answers, load_documents(user_email, p_num, p_name, check_s3=False))
-    except Exception:
-        step = 1
     msgs = proj.get("message_count", 0)
     started = (proj.get("created_at") or "")[:10]
 
     with st.container(border=True):
         c_icon, c_main, c_open, c_more = st.columns([0.07, 0.65, 0.16, 0.12], vertical_alignment="center")
         c_icon.markdown(f"<div class='rv-room-icon'>{get_room_icon(p_name)}</div>", unsafe_allow_html=True)
-        meta = [f"Step {step} of {len(JOURNEY)} · {JOURNEY[step - 1]}"]
+        meta = []
         if msgs:
             meta.append(f"{msgs} message{'s' if msgs != 1 else ''}")
         if started:
@@ -183,8 +176,40 @@ def _project_card(user, proj, fallback_number):
                     st.rerun()
 
 
+def prepare_dashboard(user):
+    """
+    Loads the user's projects (synced from S3 at most every few minutes) and, once per session,
+    mirrors the profile and projects that aren't in S3 yet. Returns the projects.
+    """
+    user_email = user.get("email", "")
+    projects = get_user_projects(user["id"], user_email=user_email)
+    if not st.session_state.get(f"s3_synced_user_{user_email}"):
+        try:
+            from services.s3_storage_service import sync_new_project_to_s3, sync_user_profile_to_s3
+            sync_user_profile_to_s3(user_email=user_email, full_name=user.get("full_name", ""),
+                                    user_id=user["id"], created_at=user.get("created_at"))
+            for p in (p for p in projects if p.get("s3_sync_status") != "synced"):
+                sync_new_project_to_s3(user_email=user_email, project_number=p.get("project_number", 1),
+                                       project_name=p.get("project_name", ""), project_id=p.get("id", ""),
+                                       description=p.get("description", ""), user_id=user["id"],
+                                       created_at=p.get("created_at"))
+            st.session_state[f"s3_synced_user_{user_email}"] = True
+        except Exception:
+            pass
+    return projects
+
+
 def render_dashboard_view():
     """Renders the signed-in user's project list."""
+    # Right after signing in, the login form would show until this page is drawn; keep it covered.
+    if st.session_state.pop("cover_next_page", False):
+        with ui.busy("Signing you in...", cover=True):
+            _render_dashboard()
+    else:
+        _render_dashboard()
+
+
+def _render_dashboard():
     user = st.session_state.get("authenticated_user")
     if not user:
         st.session_state.app_view = "auth"
@@ -212,22 +237,7 @@ def render_dashboard_view():
             st.rerun()
     st.write("")
 
-    projects = get_user_projects(user["id"], user_email=user_email)
-
-    # Keep the user profile and projects that aren't in S3 yet mirrored there (once per session)
-    if not st.session_state.get(f"s3_synced_user_{user_email}"):
-        try:
-            from services.s3_storage_service import sync_new_project_to_s3, sync_user_profile_to_s3
-            sync_user_profile_to_s3(user_email=user_email, full_name=user.get("full_name", ""),
-                                    user_id=user["id"], created_at=user.get("created_at"))
-            for p in (p for p in projects if p.get("s3_sync_status") != "synced"):
-                sync_new_project_to_s3(user_email=user_email, project_number=p.get("project_number", 1),
-                                       project_name=p.get("project_name", ""), project_id=p.get("id", ""),
-                                       description=p.get("description", ""), user_id=user["id"],
-                                       created_at=p.get("created_at"))
-            st.session_state[f"s3_synced_user_{user_email}"] = True
-        except Exception:
-            pass
+    projects = prepare_dashboard(user)
 
     showing_form = st.session_state.get("show_new_project_form", False)
     actions = ui.page_header(
@@ -254,7 +264,7 @@ def render_dashboard_view():
                     "1. **Describe your room** — size, windows, heating, a photo\n"
                     "2. **Choose what to change** — floor, walls, windows, light and more\n"
                     "3. **See your offers** — different materials and prices, with before and after pictures\n"
-                    "4. **Compare contractor quotes** — upload them and pick the best one after funding"
+                    "4. **Choose one** — we email it to you, with a brief to send to contractors"
                 )
                 c1, _ = st.columns([0.25, 0.75])
                 if c1.button("Start a project", type="primary", use_container_width=True, key="empty_state_create_btn"):

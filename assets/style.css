@@ -85,7 +85,7 @@ section[data-testid="stSidebar"] .stButton button[kind="tertiary"] p { text-alig
     color: #8FB0BB !important; margin: 18px 4px 6px 4px;
 }
 .rv-project-card {
-    background: #0A2A36; border-radius: 10px; padding: 12px 14px; margin-top: 10px;
+    background: #0A2A36; border-radius: 10px; padding: 12px 14px; margin: 10px 0 14px;
 }
 .rv-project-card .k { font-size: 0.72rem; color: #8FB0BB !important; }
 .rv-project-card .n { font-size: 1rem; font-weight: 600; color: #FFFFFF !important; margin: 2px 0 4px; line-height: 1.3; }

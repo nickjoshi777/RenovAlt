@@ -25,3 +25,5 @@ data/storage_staging/
 .vscode/*
 !.vscode/launch.json
 
+# AI translations cache (services/i18n.py)
+data/translations/

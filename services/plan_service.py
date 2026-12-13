@@ -5,6 +5,11 @@ Turns the answers from My building into three offers (Budget, Balanced, Premium)
 Each offer covers the same work with a different material per item. Prices come from
 services/offer_catalog.py and quantities from the deterministic engine; no AI is involved.
 Windows also get the legal check and the BEG grant for their U-value.
+
+Language: names from the catalogue (offer names, taglines, work names, materials) stay English
+in the data, because the image prompt and the comparisons use them; show them with shown() or
+the shown_* properties. Texts built here (quantities, legal check, assumptions, wishes we can't
+price, tax notes) are written in the chosen language with t().
 """
 
 import math
@@ -32,6 +37,7 @@ from services.offer_catalog import (
     WINDOWS,
     Material,
 )
+from services.i18n import t, num
 from services.question_relevance import split_scope, suggested_scope
 
 BEG_WINDOW_UW = 0.95
@@ -69,6 +75,14 @@ class Measure:
     grant_min: float = 0.0
     grant_max: float = 0.0
 
+    @property
+    def shown_name(self) -> str:
+        return shown(self.name)
+
+    @property
+    def shown_material(self) -> str:
+        return shown(self.material)
+
 
 @dataclass
 class Offer:
@@ -77,6 +91,14 @@ class Offer:
     name: str
     tagline: str
     measures: List[Measure] = field(default_factory=list)
+
+    @property
+    def shown_name(self) -> str:
+        return shown(self.name)
+
+    @property
+    def shown_tagline(self) -> str:
+        return shown(self.tagline)
 
     @property
     def cost_min(self) -> float:
@@ -112,15 +134,27 @@ class OfferSet:
         notes = []
         if "Windows" in self.work:
             if self.owner_occupier and (self.building_age is None or self.building_age >= 10):
-                notes.append("For the windows you can use either the BEG grant or the § 35c tax reduction "
-                             "(20 % of eligible costs over three years), not both for the same measure.")
+                notes.append(t("For the windows you can use either the BEG grant or the § 35c tax reduction "
+                               "(20 % of eligible costs over three years), not both for the same measure."))
             else:
-                notes.append("The § 35c tax reduction needs an owner-occupied building older than 10 years, "
-                             "so for the windows only the BEG grant applies.")
+                notes.append(t("The § 35c tax reduction needs an owner-occupied building older than 10 years, "
+                               "so for the windows only the BEG grant applies."))
         if any(w != "Windows" for w in self.work):
-            notes.append("For craftsman work, § 35a allows 20 % of the labour costs, up to €1,200 per year. "
-                         "Pay by bank transfer and keep invoices that show labour separately.")
+            notes.append(t("For craftsman work, § 35a allows 20 % of the labour costs, up to €1,200 per year. "
+                           "Pay by bank transfer and keep invoices that show labour separately."))
         return notes
+
+
+def shown(text: str) -> str:
+    """A catalogue or option text (offer name, work, material, scope option) in the chosen language.
+    Every catalogue text has a German entry in locales/de/plan.json (see display_texts())."""
+    return t(text) if text else text
+
+
+def display_texts() -> List[str]:
+    """Every catalogue text shown with shown(); tests check that each has a German version."""
+    from services.offer_catalog import catalog_texts
+    return sorted(set(catalog_texts()) | set(WORK) | {name for _, name, _ in WORK.values()})
 
 
 def is_wet_room(project_name: str, description: str = "") -> bool:
@@ -179,8 +213,12 @@ def _measure(work: str, mat: Material, quantity: float, label: str,
     if mat.uw:
         legal = check_gmodg_compliance("window", mat.uw)
         m.legal_ok = legal.is_compliant
-        m.legal = (f"Uw {mat.uw:.2f} · " + ("meets" if legal.is_compliant else "above")
-                   + f" the legal limit of {legal.statutory_limit:.2f}")
+        if legal.is_compliant:
+            m.legal = t("Uw {uw} · meets the legal limit of {limit}",
+                        uw=num(mat.uw, ".2f"), limit=num(legal.statutory_limit, ".2f"))
+        else:
+            m.legal = t("Uw {uw} · above the legal limit of {limit}",
+                        uw=num(mat.uw, ".2f"), limit=num(legal.statutory_limit, ".2f"))
         grant = calculate_beg_em_grant("window", mat.uw, cost.min_total, cost.max_total)
         if grant.is_eligible:
             m.grant_min, m.grant_max = grant.grant_eur_min, grant.grant_eur_max
@@ -204,7 +242,7 @@ def build_offers(
 
     result = OfferSet(
         work=work, work_from_description=inferred, floor_area=area, wall_area=walls,
-        not_priced=other, budget_limit=budget_limit(dream.get("dream_budget_scope")),
+        not_priced=[shown(x) for x in other], budget_limit=budget_limit(dream.get("dream_budget_scope")),
         owner_occupier=meta.get("ownership_role", "owner_occupier") == "owner_occupier",
         building_age=meta.get("building_age_years"),
     )
@@ -213,21 +251,21 @@ def build_offers(
 
     uses_size = {"Floor", "Walls & paint", "Lighting", "Heating"} & set(work)
     if uses_size and not now.get("now_floor_area"):
-        result.assumptions.append(f"a typical {area:g} m² room, because the room size is missing")
+        result.assumptions.append(t("a typical {area} m² room, because the room size is missing", area=num(area, "g")))
     if "Walls & paint" in work and not now.get("now_ceiling_height"):
-        result.assumptions.append("a 2.5 m ceiling")
+        result.assumptions.append(t("a 2.5 m ceiling"))
     if "Windows" in work and not now.get("now_window_count"):
-        result.assumptions.append("one standard window")
+        result.assumptions.append(t("one standard window"))
     if "Storage" in work:
-        result.assumptions.append(f"a cupboard {STORAGE_WIDTH_M:g} m wide")
+        result.assumptions.append(t("a cupboard {width} m wide", width=num(STORAGE_WIDTH_M, "g")))
 
     floor_choice = str(dream.get("dream_flooring_choice") or "")
     family, matches = _floor_family(floor_choice, wet)
     if "Floor" in work and not matches:
-        result.not_priced.append(f"{floor_choice} as the floor (the offers show other floors)")
+        result.not_priced.append(t("{floor} as the floor (the offers show other floors)", floor=shown(floor_choice)))
     wall_finish = str(dream.get("dream_wall_finish") or "")
     if "Walls & paint" in work and wall_finish and not re.search(r"paint|plaster|putz|farbe|streich", wall_finish.lower()):
-        result.not_priced.append(f"{wall_finish} on the walls (the offers show paint or plaster)")
+        result.not_priced.append(t("{finish} on the walls (the offers show paint or plaster)", finish=shown(wall_finish)))
     sealing = WET_ROOM_SEALING if wet and family == "Tiles" else (0.0, 0.0)
     spots = max(4, math.ceil(area / 2.5))
 
@@ -237,20 +275,25 @@ def build_offers(
             if w == "Floor":
                 mat = FLOORS[family][i]
                 _, order = calculate_flooring_order_quantity(area, mat.pattern)
-                label = f"{area:g} m², order {order:g} m² incl. offcuts" + (", incl. sealing" if any(sealing) else "")
+                if any(sealing):
+                    label = t("{area} m², order {order} m² incl. offcuts, incl. sealing", area=num(area, "g"), order=num(order, "g"))
+                else:
+                    label = t("{area} m², order {order} m² incl. offcuts", area=num(area, "g"), order=num(order, "g"))
                 offer.measures.append(_measure(w, mat, order, label, sealing))
             elif w == "Walls & paint":
-                offer.measures.append(_measure(w, WALLS["wet" if wet else "dry"][i], walls, f"{walls:.0f} m² of wall"))
+                offer.measures.append(_measure(w, WALLS["wet" if wet else "dry"][i], walls, t("{area} m² of wall", area=num(walls, ".0f"))))
             elif w == "Windows":
-                offer.measures.append(_measure(w, WINDOWS[i], windows, f"{windows} window{'s' if windows != 1 else ''}"))
+                label = t("1 window") if windows == 1 else t("{count} windows", count=windows)
+                offer.measures.append(_measure(w, WINDOWS[i], windows, label))
             elif w == "Lighting":
                 count = 1 if i == 0 else spots
-                offer.measures.append(_measure(w, LIGHTING[i], count, "1 light" if i == 0 else f"{count} spotlights"))
+                offer.measures.append(_measure(w, LIGHTING[i], count, t("1 light") if i == 0 else t("{count} spotlights", count=count)))
             elif w == "Heating":
-                qty, label = (area, f"{area:g} m²") if i == 2 else (1, "1 radiator")
+                qty, label = (area, f"{num(area)} m²") if i == 2 else (1, t("1 radiator"))
                 offer.measures.append(_measure(w, HEATING[i], qty, label))
             elif w == "Storage":
-                offer.measures.append(_measure(w, STORAGE[i], STORAGE_WIDTH_M, f"{STORAGE_WIDTH_M:g} m wide"))
+                offer.measures.append(_measure(w, STORAGE[i], STORAGE_WIDTH_M,
+                                                t("{width} m wide", width=num(STORAGE_WIDTH_M, "g"))))
         result.offers.append(offer)
     return result
 

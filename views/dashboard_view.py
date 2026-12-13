@@ -6,6 +6,7 @@ form, or delete.
 
 import streamlit as st
 
+from services.i18n import t
 from services.project_service import create_project, delete_project, get_user_projects
 from services.question_relevance import SCOPE_TOPICS, suggested_scope
 from services.questionnaire_service import save_scope
@@ -78,19 +79,19 @@ def _new_project_form(user):
     user_email = user.get("email", "")
     ask_work = st.session_state.get("new_project_ask_work", False)
     with st.container(border=True):
-        ui.section("Start a new project", "Name the room or the work, and tell us what you have in mind.")
+        ui.section(t("Start a new project"), t("Name the room or the work, and tell us what you have in mind."))
         with st.form("new_project_form", border=False):
-            name = st.text_input("What do you want to renovate?",
-                                 placeholder="e.g. Bathroom, Kids room, Windows of the whole house").strip()
-            desc = st.text_area("What would you like to change?", height=100,
-                                placeholder="e.g. New floor tiles, brighter lighting, and I'd like to replace the old windows.").strip()
+            name = st.text_input(t("What do you want to renovate?"), key="new_project_name",
+                                 placeholder=t("e.g. Bathroom, Kids room, Windows of the whole house")).strip()
+            desc = st.text_area(t("What would you like to change?"), height=100, key="new_project_desc",
+                                placeholder=t("e.g. New floor tiles, brighter lighting, and I'd like to replace the old windows.")).strip()
             picked = []
             if ask_work:
-                picked = st.pills("What kind of work is it? Choose all that apply.", [*SCOPE_TOPICS, OTHER_WORK],
-                                  selection_mode="multi", key="new_project_work") or []
+                picked = st.pills(t("What kind of work is it? Choose all that apply."), [*SCOPE_TOPICS, OTHER_WORK],
+                                  selection_mode="multi", format_func=t, key="new_project_work") or []
             c1, c2, _ = st.columns([0.25, 0.25, 0.5])
-            submitted = c1.form_submit_button("Create project", type="primary", use_container_width=True)
-            cancelled = c2.form_submit_button("Cancel", use_container_width=True)
+            submitted = c1.form_submit_button(t("Create project"), type="primary", use_container_width=True)
+            cancelled = c2.form_submit_button(t("Cancel"), use_container_width=True)
 
     if cancelled:
         st.session_state.show_new_project_form = False
@@ -98,14 +99,14 @@ def _new_project_form(user):
         st.rerun()
     if submitted:
         if not name:
-            st.error("Please say what you want to renovate.")
+            st.error(t("Please say what you want to renovate."))
             return
         if not desc:
-            st.error("Please describe what you would like to change.")
+            st.error(t("Please describe what you would like to change."))
             return
         if not picked and not suggested_scope({}, name, desc):
             if ask_work:
-                st.error("Please choose what kind of work it is.")
+                st.error(t("Please choose what kind of work it is."))
                 return
             st.session_state.new_project_ask_work = True
             st.rerun()
@@ -114,7 +115,7 @@ def _new_project_form(user):
         st.session_state.new_project_ask_work = False
         try:
             from services.questionnaire_service import get_or_create_project_questionnaires
-            with ui.busy("Setting up your project..."):
+            with ui.busy(t("Setting up your project...")):
                 get_or_create_project_questionnaires(
                     user_email=user_email,
                     project_number=new_proj.get("project_number", 1),
@@ -130,7 +131,7 @@ def _new_project_form(user):
             print(f"[PROJECT_CREATION] Questionnaire pre-generation notice: {err}")
         try:
             from services.suggestion_service import generate_starter_suggestions
-            with ui.busy("Preparing suggestions for your project..."):
+            with ui.busy(t("Preparing suggestions for your project...")):
                 generate_starter_suggestions(user_email, new_proj.get("project_number", 1), name, desc)
         except Exception as err:
             print(f"[PROJECT_CREATION] Suggestion generation notice: {err}")
@@ -141,7 +142,7 @@ def _new_project_form(user):
 def _project_card(user, proj, fallback_number):
     user_email = user.get("email", "")
     p_num = proj.get("project_number") or fallback_number
-    p_name = proj.get("project_name") or "Untitled project"
+    p_name = proj.get("project_name") or t("Untitled project")
     p_desc = proj.get("description") or ""
     msgs = proj.get("message_count", 0)
     started = (proj.get("created_at") or "")[:10]
@@ -151,28 +152,28 @@ def _project_card(user, proj, fallback_number):
         c_icon.markdown(f"<div class='rv-room-icon'>{get_room_icon(p_name)}</div>", unsafe_allow_html=True)
         meta = []
         if msgs:
-            meta.append(f"{msgs} message{'s' if msgs != 1 else ''}")
+            meta.append(t("{n} messages", n=msgs) if msgs != 1 else t("1 message"))
         if started:
-            meta.append(f"started {started}")
+            meta.append(t("started {date}", date=started))
         c_main.markdown(
             f"<div class='rv-proj-name'>{ui.esc(p_name)}</div>"
             + (f"<div class='rv-proj-desc'>{ui.esc(p_desc)}</div>" if p_desc else "")
             + f"<div class='rv-proj-meta'>{ui.esc(' · '.join(meta))}</div>",
             unsafe_allow_html=True,
         )
-        if c_open.button("Open", key=f"open_chat_{proj['id']}", type="primary", use_container_width=True):
+        if c_open.button(t("Open"), key=f"open_chat_{proj['id']}", type="primary", use_container_width=True):
             open_project_chat(proj, user_email)
             st.rerun()
-        with c_more.popover("More", use_container_width=True):
-            if st.button("Edit intake form", key=f"edit_form_{proj['id']}", use_container_width=True):
+        with c_more.popover(t("More"), use_container_width=True):
+            if st.button(t("Edit intake form"), key=f"edit_form_{proj['id']}", use_container_width=True):
                 from state import load_project_into_wizard
                 load_project_into_wizard(proj, edit_mode=True)
                 st.session_state.app_view = "create_project"
                 st.rerun()
-            st.caption("Deleting removes the chat, answers and documents.")
-            if st.button("Delete project", key=f"del_proj_{proj['id']}", use_container_width=True):
+            st.caption(t("Deleting removes the chat, answers and documents."))
+            if st.button(t("Delete project"), key=f"del_proj_{proj['id']}", use_container_width=True):
                 if delete_project(proj["id"], user["id"], user_email):
-                    st.toast(f"Deleted {p_name}")
+                    st.toast(t("Deleted {name}", name=p_name))
                     st.rerun()
 
 
@@ -203,7 +204,7 @@ def render_dashboard_view():
     """Renders the signed-in user's project list."""
     # Right after signing in, the login form would show until this page is drawn; keep it covered.
     if st.session_state.pop("cover_next_page", False):
-        with ui.busy("Signing you in...", cover=True):
+        with ui.busy(t("Signing you in..."), cover=True):
             _render_dashboard()
     else:
         _render_dashboard()
@@ -232,7 +233,7 @@ def _render_dashboard():
         u1, u2 = st.columns([0.55, 0.45], vertical_alignment="center")
         u1.markdown(f"<div style='text-align:right;color:#5F6B72;font-size:0.9rem'>{ui.esc(user.get('full_name', ''))}</div>",
                     unsafe_allow_html=True)
-        if u2.button("Log out", key="logout_btn", use_container_width=True):
+        if u2.button(t("Log out"), key="logout_btn", use_container_width=True):
             logout()
             st.rerun()
     st.write("")
@@ -241,11 +242,11 @@ def _render_dashboard():
 
     showing_form = st.session_state.get("show_new_project_form", False)
     actions = ui.page_header(
-        "Your projects",
-        "Plan your renovation step by step: costs, legal checks, funding and offers in one place.",
+        t("Your projects"),
+        t("Plan your renovation step by step: costs, legal checks, funding and offers in one place."),
         actions=1 if projects and not showing_form else 0,
     )
-    if actions and actions[0].button("New project", icon=":material/add:", type="primary",
+    if actions and actions[0].button(t("New project"), icon=":material/add:", type="primary",
                                      use_container_width=True, key="toggle_create_proj_btn"):
         st.session_state.show_new_project_form = True
         st.rerun()
@@ -254,20 +255,20 @@ def _render_dashboard():
         _new_project_form(user)
         st.write("")
         if projects:
-            ui.section("Your previous projects")
+            ui.section(t("Your previous projects"))
 
     if not projects:
         if not showing_form:
             with st.container(border=True):
-                ui.section("Start your first project")
-                st.markdown(
-                    "1. **Describe your room** — size, windows, heating, a photo\n"
-                    "2. **Choose what to change** — floor, walls, windows, light and more\n"
-                    "3. **See your offers** — different materials and prices, with before and after pictures\n"
-                    "4. **Choose one** — we email it to you, with a brief to send to contractors"
-                )
+                ui.section(t("Start your first project"))
+                st.markdown("\n".join([
+                    "1. " + t("**Describe your room** — size, windows, heating, a photo"),
+                    "2. " + t("**Choose what to change** — floor, walls, windows, light and more"),
+                    "3. " + t("**See your offers** — different materials and prices, with before and after pictures"),
+                    "4. " + t("**Choose one** — we email it to you, with a brief to send to contractors"),
+                ]))
                 c1, _ = st.columns([0.25, 0.75])
-                if c1.button("Start a project", type="primary", use_container_width=True, key="empty_state_create_btn"):
+                if c1.button(t("Start a project"), type="primary", use_container_width=True, key="empty_state_create_btn"):
                     st.session_state.show_new_project_form = True
                     st.rerun()
         return

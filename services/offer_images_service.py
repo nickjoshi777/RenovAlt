@@ -46,6 +46,10 @@ LOOK_FIELDS = [
 ]
 MAX_SIDE = 1400  # photos are scaled down to this before they are sent or shown
 
+QUOTA_MESSAGE = ("Your Gemini API key has no quota left for image generation. Image models are not "
+                 "included in the free tier: enable billing for the key's project in Google AI Studio "
+                 "(https://aistudio.google.com), or try again later.")
+
 _WORKERS = ThreadPoolExecutor(max_workers=3, thread_name_prefix="offer-image")
 _JOBS: Dict[str, Future] = {}
 _JOBS_LOCK = threading.Lock()
@@ -268,11 +272,7 @@ def generate_after_image(
             last_error = f"{model} returned no image: {' '.join(text_parts)[:300]}"
 
     if quota_hit:
-        return None, (
-            "Your Gemini API key has no quota left for image generation. Image models are not "
-            "included in the free tier: enable billing for the key's project in Google AI Studio "
-            "(https://aistudio.google.com), or try again later."
-        )
+        return None, QUOTA_MESSAGE
     return None, last_error
 
 

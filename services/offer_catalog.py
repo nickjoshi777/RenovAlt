@@ -9,13 +9,13 @@ Entries marked "assumption" had no usable public source and need checking first.
 """
 
 from dataclasses import dataclass
-from typing import Dict, Tuple
+from typing import Dict, List, Tuple
 
 
 @dataclass(frozen=True)
 class Material:
-    name: str          # shown to the user
-    look: str          # used to describe the result to the image model
+    name: str          # shown to the user (English; German in locales/de/plan.json, see catalog_texts)
+    look: str          # used to describe the result to the image model (stays English)
     price_min: float   # € per unit
     price_max: float
     fixed: float = 0.0  # € per job: travel, small parts
@@ -115,3 +115,11 @@ STORAGE: Trio = (
     Material("Floor-to-ceiling built-in, wood fronts", "a floor-to-ceiling built-in wardrobe with real wood fronts", 1800, 3000),
 )
 STORAGE_WIDTH_M = 2.0
+
+
+def catalog_texts() -> List[str]:
+    """Every text from this file that is shown to the user (offer names, taglines, material names)."""
+    texts = [x for _, name, tagline in TIERS for x in (name, tagline)]
+    trios = [*FLOORS.values(), *WALLS.values(), WINDOWS, LIGHTING, HEATING, STORAGE]
+    texts += [m.name for trio in trios for m in trio]
+    return texts

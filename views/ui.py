@@ -11,6 +11,8 @@ from typing import Iterable, Iterator, List, Optional, Sequence, Tuple
 
 import streamlit as st
 
+from services.i18n import t
+
 Cell = object  # str, or Html(...) for pre-built markup
 
 
@@ -43,8 +45,11 @@ def two_line(main, sub: str = "", bold: bool = True) -> Html:
     return Html(f"<span{cls}>{esc(main)}</span>{sub_html}")
 
 
-def eur(value: float) -> str:
-    return f"€{value:,.0f}"
+def eur(value: float, cents: bool = False) -> str:
+    """€2,070 in English, 2.070 € in German."""
+    from services.i18n import is_german, num
+    amount = num(value, ",.2f" if cents else ",.0f")
+    return f"{amount} €" if is_german() else f"€{amount}"
 
 
 def eur_range(lo: float, hi: float) -> str:
@@ -140,12 +145,13 @@ def go_to(page: str, prompt: str = ""):
 
 
 @contextmanager
-def busy(message: str = "Working on it...", cover: bool = False) -> Iterator[None]:
+def busy(message: str = "", cover: bool = False) -> Iterator[None]:
     """
     Shows the RenovAIte logo in the middle of the screen while the block runs.
     It fades in after a short delay, so quick operations don't flash it.
     cover=True hides the page behind it at once, for switching between pages (e.g. after signing in).
     """
+    message = message or t("Working on it...")
     placeholder = st.empty()
     placeholder.markdown(
         f'<div class="rv-busy{" cover" if cover else ""}" role="status" aria-live="polite"><div class="rv-busy-card">'
@@ -159,7 +165,25 @@ def busy(message: str = "Working on it...", cover: bool = False) -> Iterator[Non
         placeholder.empty()
 
 
-def thinking_html(message: str = "Thinking...") -> str:
+def thinking_html(message: str = "") -> str:
     """Inline logo indicator for a chat reply that hasn't started yet."""
+    message = message or t("Thinking...")
     return (f'<div class="rv-thinking" role="status" aria-live="polite">'
             f'<span class="rv-busy-logo">{LOGO_SVG}</span><span>{esc(message)}</span></div>')
+
+
+def language_switch() -> None:
+    """EN | DE switch in the top-right corner of every page (see .st-key-rv-lang in style.css)."""
+    from services.i18n import LANGUAGES, current
+
+    def changed() -> None:
+        picked = st.session_state.get("rv_lang_pick")
+        if picked in LANGUAGES:
+            st.session_state["lang"] = picked
+
+    lang = current()
+    if st.session_state.get("rv_lang_pick") is None:  # never leave both unselected
+        st.session_state["rv_lang_pick"] = lang
+    with st.container(key="rv-lang"):
+        st.segmented_control("Language", list(LANGUAGES), format_func=LANGUAGES.get, key="rv_lang_pick",
+                             on_change=changed, label_visibility="collapsed")

@@ -329,10 +329,15 @@ div[data-testid="stExpander"] summary p { font-weight: 600 !important; }
 }
 .rv-offer-note { font-size: 0.8rem; color: var(--rv-muted); margin-bottom: 8px; }
 .rv-offer-items { display: flex; flex-direction: column; margin-top: 12px; }
-.rv-offer-items .i {
-    display: flex; justify-content: space-between; gap: 12px;
-    padding: 10px 0; border-top: 1px solid var(--rv-line);
-}
+.rv-offer-items .i { padding: 10px 0; border-top: 1px solid var(--rv-line); }
+.rv-offer-items .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .rv-offer-items .w, .rv-offer-items .q { font-size: 0.8rem; color: var(--rv-muted); }
 .rv-offer-items .m { font-size: 0.92rem; font-weight: 600; color: var(--rv-ink); }
-.rv-offer-items .p { font-size: 0.9rem; color: var(--rv-ink); text-align: right; white-space: nowrap; }
+.rv-offer-items .m, .rv-offer-items .q { overflow-wrap: break-word; hyphens: auto; }
+.rv-offer-items .p { flex-shrink: 0; font-size: 0.9rem; color: var(--rv-ink); text-align: right; white-space: nowrap; }
+
+/* Language switch, top right on every page (views/ui.py language_switch) */
+.st-key-rv-lang {
+    position: fixed; top: 12px; right: 16px; z-index: 999991; width: auto !important;
+}
+.st-key-rv-lang [data-testid="stButtonGroup"] button { min-height: 1.9rem; padding: 0 0.7rem; font-size: 0.8rem; }

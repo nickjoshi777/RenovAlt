@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from services.chat_service import get_project_directory, save_attachment_locally
+from services.i18n import t
 from services.s3_storage_service import (
     get_aws_config,
     get_s3_chat_prefix,
@@ -30,7 +31,7 @@ from services.s3_storage_service import (
 
 _S3_CHECKED: set = set()
 
-DOC_TYPES = ["Quote", "Invoice", "Certificate", "Other"]
+DOC_TYPES = ["Quote", "Invoice", "Certificate", "Other"]  # stored values, stay English
 
 # Measures a document can be linked to (keys match services/plan_service.py).
 MEASURE_LABELS = {
@@ -43,6 +44,27 @@ MEASURE_LABELS = {
     "building": "Building data",
     "other": "Other",
 }
+
+
+def doc_type_label(doc_type: str) -> str:
+    """A document type (stored in English) in the chosen language."""
+    shown = {"Quote": t("Quote"), "Invoice": t("Invoice"), "Certificate": t("Certificate"), "Other": t("Other")}
+    return shown.get(doc_type, doc_type or t("Other"))
+
+
+def measure_label(measure: str) -> str:
+    """The name of a measure key (see MEASURE_LABELS) in the chosen language."""
+    shown = {
+        "windows": t("Replace windows"),
+        "walls": t("Walls & paint"),
+        "flooring": t("New floor"),
+        "heating": t("Heating"),
+        "lighting": t("Lighting & electrics"),
+        "storage": t("Storage & built-ins"),
+        "building": t("Building data"),
+        "other": t("Other"),
+    }
+    return shown.get(measure, measure or t("Other"))
 
 
 def _index_path(user_email: str, project_number: int, project_name: str) -> str:

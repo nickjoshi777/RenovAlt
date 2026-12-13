@@ -2,6 +2,7 @@
 """Drag-to-compare slider: the user's photo on the left, the AI preview on the right."""
 
 import base64
+from html import escape
 
 import streamlit.components.v1 as components
 
@@ -10,9 +11,18 @@ def _uri(jpeg: bytes) -> str:
     return f"data:image/jpeg;base64,{base64.b64encode(jpeg).decode('ascii')}"
 
 
-def compare_slider(before: bytes, after: bytes, height: int, crop: bool = True) -> None:
-    """Both pictures are JPEGs. crop=True fills the frame, crop=False shows the whole picture."""
+def compare_slider(before: bytes, after: bytes, height: int, crop: bool = True,
+                   before_label: str = "Before", after_label: str = "After · AI preview",
+                   before_alt: str = "Your room before the renovation",
+                   after_alt: str = "AI-generated preview after the renovation",
+                   slider_label: str = "Compare before and after") -> None:
+    """
+    Both pictures are JPEGs. crop=True fills the frame, crop=False shows the whole picture.
+    The labels are passed in already translated (this HTML can't call t() itself).
+    """
     fit = "cover" if crop else "contain"
+    before_label, after_label, before_alt, after_alt, slider_label = (
+        escape(x) for x in (before_label, after_label, before_alt, after_alt, slider_label))
     components.html(
         f"""
         <style>
@@ -35,14 +45,14 @@ def compare_slider(before: bytes, after: bytes, height: int, crop: bool = True) 
           input[type=range] {{ display: block; width: 100%; margin: 12px 0 0; accent-color: #0F4C5C; }}
         </style>
         <div class="cmp" id="cmp">
-          <img src="{_uri(before)}" alt="Your room before the renovation">
-          <img src="{_uri(after)}" class="after" id="after" alt="AI-generated preview after the renovation">
+          <img src="{_uri(before)}" alt="{before_alt}">
+          <img src="{_uri(after)}" class="after" id="after" alt="{after_alt}">
           <div class="line" id="line"></div>
           <div class="knob" id="knob">&#8596;</div>
-          <span class="tag b">Before</span>
-          <span class="tag a">After · AI preview</span>
+          <span class="tag b">{before_label}</span>
+          <span class="tag a">{after_label}</span>
         </div>
-        <input type="range" id="pos" min="0" max="100" value="50" aria-label="Compare before and after">
+        <input type="range" id="pos" min="0" max="100" value="50" aria-label="{slider_label}">
         <script>
           const cmp = document.getElementById("cmp"), range = document.getElementById("pos");
           function setPos(p) {{

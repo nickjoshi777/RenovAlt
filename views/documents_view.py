@@ -16,12 +16,15 @@ from services.documents_service import (
     DOC_TYPES,
     MEASURE_LABELS,
     delete_document,
+    doc_type_label,
     document_path,
     load_documents,
+    measure_label,
     quotes_by_measure,
     select_offer,
     update_document,
 )
+from services.i18n import t, num
 from services.plan_service import BEG_WINDOW_UW, offer_after_funding
 from services.questionnaire_service import load_questionnaire_answers
 from views import ui
@@ -41,22 +44,26 @@ def _num(value: Any):
 def _doc_form(user: Dict, project: Dict, doc: Dict[str, Any], key: str) -> None:
     """Form to check/correct what was read from a document, then confirm or remove it."""
     email, num, name = _ctx(user, project)
-    with st.form(f"doc_form_{key}_{doc['id']}", border=False):
+    k = f"{key}_{doc['id']}"
+    with st.form(f"doc_form_{k}", border=False):
         c1, c2, c3 = st.columns(3)
-        doc_type = c1.selectbox("Type", DOC_TYPES, index=DOC_TYPES.index(doc.get("doc_type", "Other")))
-        measure = c2.selectbox("Linked measure", MEASURE_KEYS, format_func=MEASURE_LABELS.get,
+        doc_type = c1.selectbox(t("Type"), DOC_TYPES, index=DOC_TYPES.index(doc.get("doc_type", "Other")),
+                                format_func=doc_type_label, key=f"doc_type_{k}")
+        measure = c2.selectbox(t("Linked measure"), MEASURE_KEYS, format_func=measure_label, key=f"doc_measure_{k}",
                                index=MEASURE_KEYS.index(doc.get("measure", "other")) if doc.get("measure") in MEASURE_KEYS else len(MEASURE_KEYS) - 1)
-        supplier = c3.text_input("Company", value=doc.get("supplier") or "")
+        supplier = c3.text_input(t("Company"), value=doc.get("supplier") or "", key=f"doc_supplier_{k}")
         c4, c5, c6 = st.columns(3)
-        amount = c4.number_input("Total amount (€)", min_value=0.0, step=10.0, value=_num(doc.get("amount_eur")),
-                                 placeholder="e.g. 11400")
-        labour = c5.number_input("Labour share (€)", min_value=0.0, step=10.0, value=_num(doc.get("labour_eur")),
-                                 placeholder="Optional", help="Needed for the § 35a tax deduction on invoices.")
-        uw = c6.number_input("Window U-value Uw", min_value=0.3, max_value=6.0, step=0.05, value=_num(doc.get("uw_value")),
-                             placeholder="Windows only", help="Shown on window quotes, in W/m²K.")
+        amount = c4.number_input(t("Total amount (€)"), min_value=0.0, step=10.0, value=_num(doc.get("amount_eur")),
+                                 placeholder=t("e.g. 11400"), key=f"doc_amount_{k}")
+        labour = c5.number_input(t("Labour share (€)"), min_value=0.0, step=10.0, value=_num(doc.get("labour_eur")),
+                                 placeholder=t("Optional"), help=t("Needed for the § 35a tax deduction on invoices."),
+                                 key=f"doc_labour_{k}")
+        uw = c6.number_input(t("Window U-value Uw"), min_value=0.3, max_value=6.0, step=0.05, value=_num(doc.get("uw_value")),
+                             placeholder=t("Windows only"), help=t("Shown on window quotes, in W/m²K."), key=f"doc_uw_{k}")
         b1, b2, _ = st.columns([0.25, 0.2, 0.55])
-        confirm = b1.form_submit_button("Confirm values", type="primary", use_container_width=True)
-        remove = b2.form_submit_button("Remove", use_container_width=True)
+        confirm = b1.form_submit_button(t("Confirm values"), type="primary", use_container_width=True,
+                                        key=f"doc_confirm_{k}")
+        remove = b2.form_submit_button(t("Remove"), use_container_width=True, key=f"doc_remove_{k}")
     if confirm:
         update_document(email, num, name, doc["id"], {
             "doc_type": doc_type, "measure": measure, "supplier": supplier.strip(),
@@ -78,52 +85,59 @@ def _offer_comparison(user: Dict, project: Dict, measure: str, offers: List[Dict
     best = min(results, key=lambda r: r[2]["after"])
 
     with st.container(border=True):
-        ui.section(f"Offer comparison · {MEASURE_LABELS.get(measure, measure)}",
-                   "Compare like for like: check that the offers cover the same scope.")
+        ui.section(t("Offer comparison · {measure}", measure=measure_label(measure)),
+                   t("Compare like for like: check that the offers cover the same scope."))
         cols = st.columns(len(results))
         for col, (letter, d, r) in zip(cols, results):
             tags = []
             if d["id"] == selected_id:
-                tags.append(ui.badge("In your plan", "neutral"))
+                tags.append(ui.badge(t("In your plan"), "neutral"))
             if len(results) > 1 and d["id"] == best[1]["id"]:
-                tags.append(ui.badge("Lower cost after funding", "ok"))
+                tags.append(ui.badge(t("Lower cost after funding"), "ok"))
             with col:
                 with st.container(border=True):
                     h1, h2 = st.columns([0.4, 0.6], vertical_alignment="center")
-                    h1.markdown(f"**Offer {letter}**")
+                    h1.markdown(f"**{t('Offer {letter}', letter=letter)}**")
                     h2.markdown(f"<div style='text-align:right'>{' '.join(tags)}</div>", unsafe_allow_html=True)
                     st.caption(d.get("supplier") or d.get("filename"))
-                    items = [("Price", ui.eur(float(d["amount_eur"])))]
+                    items = [(t("Price"), ui.eur(float(d["amount_eur"])))]
                     if measure == "windows":
-                        items.append(("U-value (Uw)", f"{float(d['uw_value']):.2f}" if d.get("uw_value") else "not stated"))
+                        items.append((t("U-value (Uw)"), num(float(d['uw_value']), ".2f") if d.get("uw_value") else t("not stated")))
                         if r["limit"] is not None:
-                            items.append((f"Legal limit {r['limit']:.1f}", "Met" if r["legal_ok"] else "Not met"))
-                        items.append(("BEG grant (15 %)", f"− {ui.eur(r['grant'])}" if r["grant"] else "None"))
-                    ui.rows(items, total=("Cost after funding", f"€{r['after']:,.2f}" if r["grant"] else ui.eur(r["after"])))
+                            items.append((t("Legal limit {limit}", limit=num(r['limit'], ".1f")),
+                                          t("Met") if r["legal_ok"] else t("Not met")))
+                        items.append((t("BEG grant (15 %)"), f"− {ui.eur(r['grant'])}" if r["grant"] else t("None")))
+                    ui.rows(items, total=(t("Cost after funding"),
+                                          ui.eur(r["after"], cents=True) if r["grant"] else ui.eur(r["after"])))
                     if not d.get("confirmed"):
-                        st.caption("Values read automatically · please confirm below")
+                        st.caption(t("Values read automatically · please confirm below"))
 
         if len(results) > 1:
             letter, d, r = best
             others = [x for x in results if x[1]["id"] != d["id"]]
             diff = min(x[2]["after"] for x in others) - r["after"]
-            text = f"Offer {letter} is €{diff:,.2f} cheaper after funding" if diff > 0 else f"Offer {letter} costs the same after funding"
+            if diff > 0:
+                text = t("Offer {letter} is {amount} cheaper after funding", letter=letter, amount=ui.eur(diff, cents=True))
+            else:
+                text = t("Offer {letter} costs the same after funding", letter=letter)
             if r["grant"]:
-                text += ", if the grant is approved. Apply before signing; an energy-efficiency expert must be involved."
+                text += t(", if the grant is approved. Apply before signing; an energy-efficiency expert must be involved.")
             else:
                 text += "."
             if measure == "windows" and not any(x[2]["grant"] for x in results):
-                text += f" None of the offers qualifies for BEG funding (needs Uw {BEG_WINDOW_UW:.2f} or better)."
+                text += " " + t("None of the offers qualifies for BEG funding (needs Uw {uw} or better).",
+                                uw=num(BEG_WINDOW_UW, ".2f"))
             t1, t2 = st.columns([0.72, 0.28], vertical_alignment="center")
             t1.markdown(text)
             if d["id"] != selected_id:
                 with t2.container(key=f"rv-accent-use-{measure}"):
-                    if st.button(f"Use Offer {letter} in plan", use_container_width=True, key=f"use_offer_{d['id']}"):
+                    if st.button(t("Use Offer {letter} in plan", letter=letter), use_container_width=True,
+                                 key=f"use_offer_{d['id']}"):
                         select_offer(email, num, name, measure, d["id"])
-                        st.toast(f"Offer {letter} is now in your plan")
+                        st.toast(t("Offer {letter} is now in your plan", letter=letter))
                         st.rerun()
         elif results[0][1]["id"] != selected_id:
-            if st.button("Use this offer in plan", key=f"use_offer_{results[0][1]['id']}"):
+            if st.button(t("Use this offer in plan"), key=f"use_offer_{results[0][1]['id']}"):
                 select_offer(email, num, name, measure, results[0][1]["id"])
                 st.rerun()
 
@@ -133,7 +147,7 @@ def render_documents_view(user: Dict, project: Dict) -> None:
     data = load_documents(email, num, name)
     docs = data["documents"]
 
-    ui.page_header("Documents and offers", "The offer you chose, and your project documents.")
+    ui.page_header(t("Documents and offers"), t("The offer you chose, and your project documents."))
 
     render_chosen_offer(user, project, data.get("plan_offer"))
 
@@ -148,15 +162,17 @@ def render_documents_view(user: Dict, project: Dict) -> None:
     pending = [d for d in docs if not d.get("confirmed")]
     for d in pending:
         with st.container(border=True):
-            ui.section(f"Check {d['filename']}", "We read these values from the document. Correct anything that's wrong.")
+            ui.section(t("Check {file}", file=d["filename"]),
+                       t("We read these values from the document. Correct anything that's wrong."))
             _doc_form(user, project, d, "pending")
 
     # All documents
     invoiced = sum(float(d.get("amount_eur") or 0) for d in docs if d.get("doc_type") == "Invoice")
     with st.container(border=True):
         h1, h2 = st.columns([0.6, 0.4], vertical_alignment="center")
-        h1.markdown('<p class="rv-section">All documents</p>', unsafe_allow_html=True)
-        h2.markdown(f"<div style='text-align:right;color:#5F6B72'>Invoiced so far: {ui.eur(invoiced)}</div>",
+        h1.markdown(f'<p class="rv-section">{ui.esc(t("All documents"))}</p>', unsafe_allow_html=True)
+        h2.markdown(f"<div style='text-align:right;color:#5F6B72'>"
+                    f"{ui.esc(t('Invoiced so far: {amount}', amount=ui.eur(invoiced)))}</div>",
                     unsafe_allow_html=True)
         rows = []
         for d in docs:
@@ -164,29 +180,30 @@ def render_documents_view(user: Dict, project: Dict) -> None:
             sub = ""
             if d.get("doc_type") == "Invoice" and d.get("labour_eur"):
                 labour = float(d["labour_eur"])
-                sub = f"Labour {ui.eur(labour)} · § 35a estimate {ui.eur(min(1200.0, labour * 0.2))}"
+                sub = t("Labour {labour} · § 35a estimate {estimate}",
+                        labour=ui.eur(labour), estimate=ui.eur(min(1200.0, labour * 0.2)))
             elif d.get("uw_value"):
-                sub = f"Uw {float(d['uw_value']):.2f}"
-            status = ui.badge("Confirmed", "ok") if d.get("confirmed") else ui.badge("Read · confirm values", "warn")
-            rows.append((ui.two_line(d["filename"], d.get("supplier", "")), d.get("doc_type", "Other"),
-                         MEASURE_LABELS.get(d.get("measure"), "Other"), ui.two_line(amount, sub, bold=False), status))
-        ui.table(["Document", "Type", "Linked measure", "Amount", "Status"], rows)
+                sub = f"Uw {num(float(d['uw_value']), '.2f')}"
+            status = ui.badge(t("Confirmed"), "ok") if d.get("confirmed") else ui.badge(t("Read · confirm values"), "warn")
+            rows.append((ui.two_line(d["filename"], d.get("supplier", "")), doc_type_label(d.get("doc_type", "Other")),
+                         measure_label(d.get("measure") or "other"), ui.two_line(amount, sub, bold=False), status))
+        ui.table([t("Document"), t("Type"), t("Linked measure"), t("Amount"), t("Status")], rows)
 
     # Edit / download a confirmed document
     confirmed = [d for d in docs if d.get("confirmed")]
     if confirmed:
-        with st.expander("Edit or download a document"):
-            pick = st.selectbox("Document", confirmed, format_func=lambda d: d["filename"],
+        with st.expander(t("Edit or download a document")):
+            pick = st.selectbox(t("Document"), confirmed, format_func=lambda d: d["filename"],
                                 key=f"docs_pick_{project.get('id', '')}")
             path = document_path(email, num, name, pick)
             if os.path.exists(path):
                 with open(path, "rb") as f:
-                    st.download_button("Download file", f.read(), file_name=pick["filename"],
+                    st.download_button(t("Download file"), f.read(), file_name=pick["filename"],
                                        mime=pick.get("mime_type"), key=f"docs_dl_{pick['id']}")
             _doc_form(user, project, pick, "edit")
 
     # Tax hint for invoices
     building = get_building_details(project, load_questionnaire_answers(email, num, name, sync_from_s3=False))
     if any(d.get("doc_type") == "Invoice" for d in docs) and building.get("ownership_role") in (None, "", "Owner-occupier"):
-        st.caption("Keep invoices that show labour costs separately and pay by bank transfer, "
-                   "so you can claim 20 % of the labour under § 35a (up to €1,200 per year).")
+        st.caption(t("Keep invoices that show labour costs separately and pay by bank transfer, "
+                     "so you can claim 20 % of the labour under § 35a (up to €1,200 per year)."))

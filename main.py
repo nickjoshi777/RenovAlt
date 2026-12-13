@@ -11,6 +11,7 @@ Execute with: streamlit run main.py
 import time
 from pathlib import Path
 import streamlit as st
+from services.i18n import t
 try:
     from state import init_session_state
 except (ImportError, AttributeError):
@@ -42,6 +43,8 @@ def main():
 
     load_custom_theme()
     init_session_state()
+    from views.ui import language_switch
+    language_switch()
 
     # Synchronize local SQLite user cache with authoritative AWS S3 storage
     if not st.session_state.get("s3_initial_user_sync_done"):
@@ -70,7 +73,7 @@ def main():
                 if cfg.get("is_configured") and not user_exists_in_s3(user_email):
                     from state import logout
                     logout()
-                    st.warning("Your session has ended. Please sign in again.")
+                    st.warning(t("Your session has ended. Please sign in again."))
                     render_auth_view()
                     return
             except Exception:
@@ -79,7 +82,7 @@ def main():
     # 1. Unauthenticated -> Login / Registration
     if not current_user or st.session_state.app_view == "auth":
         pg = st.navigation(
-            [st.Page(render_auth_view, title="Authentication", url_path="login")],
+            [st.Page(render_auth_view, title=t("Authentication"), url_path="login")],
             position="hidden",
         )
         pg.run()
@@ -97,7 +100,7 @@ def main():
 
     # 4. Default: User Project Dashboard
     pg = st.navigation(
-        [st.Page(render_dashboard_view, title="Portfolio Dashboard", url_path="dashboard")],
+        [st.Page(render_dashboard_view, title=t("Portfolio Dashboard"), url_path="dashboard")],
         position="hidden",
     )
     pg.run()

@@ -32,6 +32,7 @@ from services.s3_storage_service import (
     save_attachment_to_s3,
     get_s3_attachments_prefix,
 )
+from services.i18n import current as current_language, t
 from services.summary_service import load_project_summary
 from views.journey import journey_step
 from views.ui import busy, thinking_html
@@ -138,7 +139,7 @@ def _suggestions_for(user_email: str, project: Dict, messages: List[Dict], step:
     Before the first message: questions tailored to what the user wrote when creating the project.
     After that (or if they can't be generated): the general questions for the current journey step.
     """
-    defaults = SUGGESTIONS.get(step, SUGGESTIONS[3])
+    defaults = [t(s) for s in SUGGESTIONS.get(step, SUGGESTIONS[3])]
     if messages:
         return defaults
     from services.suggestion_service import generate_starter_suggestions, load_starter_suggestions
@@ -149,11 +150,11 @@ def _suggestions_for(user_email: str, project: Dict, messages: List[Dict], step:
     if cached:
         return cached
     # Projects created before tailored suggestions existed: generate once per session.
-    attempted_key = f"starter_suggestions_tried_{project.get('id', '')}"
+    attempted_key = f"starter_suggestions_tried_{project.get('id', '')}_{current_language()}"
     if st.session_state.get(attempted_key):
         return defaults
     st.session_state[attempted_key] = True
-    with busy("Preparing suggestions for your project..."):
+    with busy(t("Preparing suggestions for your project...")):
         return generate_starter_suggestions(*args) or defaults
 
 
@@ -209,7 +210,7 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
     renderers = {"chat": _page_chat, "building": _page_building,
                  "plan": _page_plan, "documents": _page_documents}
     pages = {
-        key: st.Page(renderers[key], title=title, icon=icon, url_path=path, default=(current == key))
+        key: st.Page(renderers[key], title=t(title), icon=icon, url_path=path, default=(current == key))
         for key, title, icon, path in WORKSPACE_PAGES
     }
     # A suggestion button elsewhere queued a chat prompt: answer it on the Assistant page.
@@ -245,27 +246,28 @@ def _render_workspace(user: Dict, project: Dict, messages: List[Dict]):
     with st.sidebar:
         _render_other_projects(user, project)
         st.markdown("<div style='flex:1'></div>", unsafe_allow_html=True)
-        meta_bits = [b for b in (building.get("building_type"), building.get("city"),
-                                 building.get("federal_state")) if b]
+        state = building.get("federal_state")
+        meta_bits = [b for b in (t(building["building_type"]) if building.get("building_type") else "",
+                                 building.get("city"), state if state != building.get("city") else "") if b]
         if building.get("year_built"):
-            meta_bits.insert(1, f"Built {int(building['year_built'])}")
+            meta_bits.insert(1, t("Built {year}", year=int(building['year_built'])))
         details = " · ".join(meta_bits)
         st.markdown(
-            '<div class="rv-project-card"><div class="k">Project</div>'
+            f'<div class="rv-project-card"><div class="k">{html.escape(t("Project"))}</div>'
             f'<div class="n">{html.escape(project_name)}</div>'
             + (f'<div class="m">{html.escape(details)}</div>' if details else "")
             + "</div>",
             unsafe_allow_html=True,
         )
         c1, c2 = st.columns(2)
-        if c1.button("All projects", key="sidebar_all_projects", use_container_width=True):
+        if c1.button(t("All projects"), key="sidebar_all_projects", use_container_width=True):
             _close_project()
             st.rerun()
-        if c2.button("Log out", key="sidebar_logout", use_container_width=True):
+        if c2.button(t("Log out"), key="sidebar_logout", use_container_width=True):
             from state import logout
             logout()
             st.rerun()
-        st.caption(f"Signed in as {user_name or user_email}")
+        st.caption(t("Signed in as {name}", name=user_name or user_email))
 
     pg.run()
 
@@ -280,9 +282,9 @@ def _render_other_projects(user: Dict, project: Dict):
         others = []
     if not others:
         return
-    st.markdown('<div class="rv-side-label">Other projects</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="rv-side-label">{html.escape(t("Other projects"))}</div>', unsafe_allow_html=True)
     for p in others:
-        if st.button(p.get("project_name") or "Untitled", key=f"switch_proj_{p['id']}",
+        if st.button(p.get("project_name") or t("Untitled"), key=f"switch_proj_{p['id']}",
                      use_container_width=True, type="tertiary"):
             from state import open_project_chat
             st.session_state.project_workspace_tab = "chat"
@@ -313,12 +315,9 @@ def _render_chat_assistant_body(
     chat_container = st.container()
     with chat_container:
         with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
-            st.markdown(
-                "Hello! I'm your renovation assistant. Tell me what you'd like to change, "
-                "send me a photo of the room, or just talk to me."
-            )
+            st.markdown(t("Hello! I'm your renovation assistant. Tell me what you'd like to change, send me a photo of the room, or just talk to me."))
             if project_desc and not messages:
-                st.markdown(f"You told me: *{project_desc}*")
+                st.markdown(t("You told me: *{desc}*", desc=project_desc))
 
         # Render message history strictly as conversational turns
         for turn in messages:
@@ -332,14 +331,14 @@ def _render_chat_assistant_body(
                         audio_name = turn.get("audio_file")
                         tx_name = turn.get("transcription_file")
                         if audio_name:
-                            st.caption("🎙 Voice message, transcribed")
+                            st.caption(t("🎙 Voice message, transcribed"))
 
                         # Display attachments
                         turn_attachments = turn.get("attachments") or []
                         if turn_attachments:
                             st.markdown("<div style='margin-top: 6px;'></div>", unsafe_allow_html=True)
                             for att in turn_attachments:
-                                fname = att.get("filename") or att.get("original_name") or "attachment"
+                                fname = att.get("filename") or att.get("original_name") or t("attachment")
                                 fsize = att.get("size_bytes", 0)
                                 size_str = f"{fsize / 1024:.1f} KB" if fsize < 1024 * 1024 else f"{fsize / (1024 * 1024):.1f} MB"
                                 lpath = att.get("local_path", "")
@@ -380,14 +379,15 @@ def _render_chat_assistant_body(
     popover_audio = None
     popover_files = None
     suggestion = st.pills(
-        "Suggestions",
+        t("Suggestions"),
         _suggestions_for(user_email, project, messages, st.session_state.get("workspace_step", 1)),
         key=f"chat_suggest_{project_id}_{len(messages)}",
         label_visibility="collapsed",
     )
     st.markdown(
-        '<div class="rv-disclaimer">RenovAIte is an AI assistant. Answers are orientation, '
-        "not legal or tax advice.</div>",
+        '<div class="rv-disclaimer">'
+        + html.escape(t("RenovAIte is an AI assistant. Answers are orientation, not legal or tax advice."))
+        + "</div>",
         unsafe_allow_html=True,
     )
     if suggestion:
@@ -404,7 +404,7 @@ def _render_chat_assistant_body(
         st.rerun()
 
     prompt_submission = st.chat_input(
-        "Message RenovAIte...",
+        t("Message RenovAIte..."),
         accept_file="multiple",
         file_type=None,
         accept_audio=True,
@@ -439,7 +439,7 @@ def _render_chat_assistant_body(
     # Process and upload attachments to dedicated S3 attachments/ folder
     processed_attachments = []
     if deduped_files:
-        with busy("Uploading your files..."):
+        with busy(t("Uploading your files...")):
             for f in deduped_files:
                 try:
                     f_bytes = f.read() if hasattr(f, "read") else None
@@ -499,7 +499,7 @@ def _render_chat_assistant_body(
                 st.session_state.last_processed_audio_hash = audio_hash
                 audio_mime = getattr(incoming_audio, "type", "audio/wav") or "audio/wav"
 
-                with busy("Saving your voice message..."):
+                with busy(t("Saving your voice message...")):
                     local_path = save_voice_recording_locally(
                         user_email=user_email,
                         project_number=project_number,
@@ -518,14 +518,14 @@ def _render_chat_assistant_body(
                         audio_filename=audio_filename,
                     )
 
-                with busy("Transcribing your voice message..."):
+                with busy(t("Transcribing your voice message...")):
                     transcribed_text, voice_problem = transcribe_audio(
                         audio_bytes=audio_bytes,
                         mime_type=audio_mime,
                     )
 
                 if transcribed_text:
-                    with busy("Saving the transcript..."):
+                    with busy(t("Saving the transcript...")):
                         local_tx_path = save_transcription_locally(
                             user_email=user_email,
                             project_number=project_number,
@@ -574,8 +574,8 @@ def _render_chat_assistant_body(
     if not text_prompt.strip() and processed_attachments:
         names_str = ", ".join(f"`{a['filename']}`" for a in processed_attachments[:3])
         if len(processed_attachments) > 3:
-            names_str += f" and {len(processed_attachments) - 3} more"
-        text_prompt = f"Please analyze the attached project documentation: {names_str}."
+            names_str += t(" and {n} more", n=len(processed_attachments) - 3)
+        text_prompt = t("Please analyze the attached project documentation: {names}.", names=names_str)
 
     if text_prompt.strip():
         _process_user_message(
@@ -800,7 +800,7 @@ def _process_user_message(
 
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         message_placeholder = st.empty()
-        message_placeholder.markdown(thinking_html(), unsafe_allow_html=True)
+        message_placeholder.markdown(thinking_html(t("Thinking...")), unsafe_allow_html=True)
         full_reply = ""
         try:
             for chunk in generate_chat_response_stream(
@@ -813,7 +813,7 @@ def _process_user_message(
                 stop_check=should_stop,
             ):
                 if should_stop():
-                    full_reply += "\n\n*(AI generation halted by user)*"
+                    full_reply += "\n\n" + t("*(AI generation halted by user)*")
                     break
                 full_reply += chunk
                 cleaned_preview = format_legal_badges(clean_response_metadata(full_reply))

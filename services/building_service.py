@@ -6,6 +6,7 @@ Values come from the project's intake form (payload) and can be edited by the us
 edits are stored under the "building" key of questionnaire_answers.json (local + S3).
 """
 
+from services.i18n import num
 import json
 import re
 from datetime import date, datetime, timezone
@@ -95,7 +96,7 @@ def format_value(key: str, value: Any) -> str:
     if value in (None, ""):
         return ""
     if key == "living_area":
-        return f"{float(value):g} m²"
+        return f"{num(float(value))} m²"
     if key == "year_built":
         return str(int(value))
     return str(value)

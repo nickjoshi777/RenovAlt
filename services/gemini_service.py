@@ -13,6 +13,8 @@ import urllib.error
 import urllib.request
 from typing import Callable, Dict, List, Optional, Tuple
 
+from services.i18n import language_name, t
+
 try:
     import streamlit as st
 except ImportError:
@@ -362,8 +364,12 @@ def build_system_prompt(
     directives_str = "\n".join(f"{idx+1}. {d}" for idx, d in enumerate(learnings["adaptation_directives"]))
 
     project_context_json = json.dumps(project_context, indent=2, ensure_ascii=False)
+    reply_language = language_name()  # chosen at call time: the user can switch between messages
 
-    return f"""### ROLE & IDENTITY
+    return f"""### REPLY LANGUAGE
+Always write your reply in {reply_language}, whatever language the project data, documents or earlier messages are in.
+
+### ROLE & IDENTITY
 You are the **Senior Architectural & Building Engineering Consultant** for **RenovAIte Germany**, an intelligent residential renovation planning and digital twin platform. Your goal is to guide homeowners, landlords, and tenants step-by-step from their baseline building state (**Now Twin**) to their target envisioned design (**Dream Twin**), resulting in an actionable, code-compliant, and subsidy-optimized **Renovation Specification** (Δ = Dream - Now).
 
 ### CONTINUOUS EVALUATION & ADAPTIVE CONSULTANT PROTOCOL
@@ -429,6 +435,9 @@ The following JSON represents the user's verified digital twin record (`Now Twin
 ```json
 {project_context_json}
 ```
+
+### REPLY LANGUAGE (MANDATORY)
+Write your entire reply in **{reply_language}**, even if the context data above, uploaded documents or earlier messages are in another language. Keep German legal and technical terms and references as they are (e.g. GEG, GModG, BEG EM, KfW, BAFA, § 35a / § 35c EStG, DIN norms, Vorhabenbeginn).
 """
 
 
@@ -470,7 +479,7 @@ def _generate_via_rest(
                 parts = candidates[0].get("content", {}).get("parts", [])
                 if parts and "text" in parts[0]:
                     return parts[0]["text"]
-            return "I received your message, but no response text was generated. Please try again."
+            return t("I received your message, but no response text was generated. Please try again.")
     except urllib.error.HTTPError as e:
         err_body = e.read().decode("utf-8", errors="ignore")
         if e.code in [404, 429] and model == DEFAULT_MODEL:
@@ -480,15 +489,15 @@ def _generate_via_rest(
                 if res and not res.startswith("⚠️") and not res.startswith("⏳"):
                     return res
         if e.code == 400:
-            return f"⚠️ **Gemini API Error (400 Bad Request):** Please verify your API key and parameters. Details: {err_body[:200]}"
+            return "⚠️ " + t("**Gemini API Error (400 Bad Request):** Please verify your API key and parameters. Details: {details}", details=err_body[:200])
         elif e.code in [401, 403]:
-            return "⚠️ **Gemini Authentication Failed:** The provided Gemini API key appears to be invalid or lacks permissions. Please check your API key."
+            return "⚠️ " + t("**Gemini Authentication Failed:** The provided Gemini API key appears to be invalid or lacks permissions. Please check your API key.")
         elif e.code == 429:
-            return "⏳ **Gemini Rate Limit:** Quota or rate limit exceeded. Please wait a moment before sending another message."
+            return "⏳ " + t("**Gemini Rate Limit:** Quota or rate limit exceeded. Please wait a moment before sending another message.")
         else:
-            return f"⚠️ **Gemini Service Error (HTTP {e.code}):** {err_body[:200]}"
+            return "⚠️ " + t("**Gemini Service Error (HTTP {code}):** {details}", code=e.code, details=err_body[:200])
     except Exception as e:
-        return f"⚠️ **Connection Error:** Could not connect to Gemini API. Error: {str(e)}"
+        return "⚠️ " + t("**Connection Error:** Could not connect to Gemini API. Error: {error}", error=str(e))
 
 
 def _generate_via_sdk(
@@ -594,9 +603,8 @@ def generate_chat_response(
     key = api_key or get_gemini_api_key()
     if not key:
         return (
-            "🔑 **Gemini API Key Required**\n\n"
-            "Please provide your Google Gemini API key to activate the chatbot. "
-            "You can enter it in the key input bar above or add it to your configuration."
+            "🔑 " + t("**Gemini API Key Required**") + "\n\n"
+            + t("Please provide your Google Gemini API key to activate the chatbot. You can enter it in the key input bar above or add it to your configuration.")
         )
 
     system_prompt = build_system_prompt(
@@ -637,7 +645,7 @@ def generate_chat_response(
                 })
 
     if not gemini_contents:
-        return "Hello! How can I assist you with your renovation project today?"
+        return t("Hello! How can I assist you with your renovation project today?")
 
     # 1. Try SDK if installed
     sdk_reply = _generate_via_sdk(key, gemini_contents, system_prompt, model=DEFAULT_MODEL)
@@ -697,8 +705,8 @@ def generate_chat_response_stream(
     key = api_key or get_gemini_api_key()
     if not key:
         yield (
-            "🔑 **Gemini API Key Required**\n\n"
-            "Please provide your Google Gemini API key to activate the chatbot."
+            "🔑 " + t("**Gemini API Key Required**") + "\n\n"
+            + t("Please provide your Google Gemini API key to activate the chatbot.")
         )
         return
 
@@ -738,7 +746,7 @@ def generate_chat_response_stream(
                 })
 
     if not gemini_contents:
-        yield "Hello! How can I assist you with your renovation project today?"
+        yield t("Hello! How can I assist you with your renovation project today?")
         return
 
     # Attempt streaming via google.genai Client
@@ -810,6 +818,21 @@ VOICE_MSG_QUOTA = "The voice service has reached its usage limit. Wait a minute 
 VOICE_MSG_UNAVAILABLE = "The voice service didn't respond. Please try again, or type your message."
 
 
+def _voice_problem_text(problem: str) -> str:
+    """A VOICE_MSG_* sentence in the user's language (the constants stay English for callers)."""
+    if not problem:
+        return problem
+    shown = {
+        VOICE_MSG_NO_SPEECH: t("I couldn't hear anything clearly. Check that your microphone is on and not muted, then try again."),
+        VOICE_MSG_NO_KEY: t("Voice messages aren't set up yet (no Gemini API key). Please type your message instead."),
+        VOICE_MSG_KEY_REJECTED: t("Voice messages aren't working right now: the Gemini API key was rejected. Please type your message instead."),
+        VOICE_MSG_BAD_AUDIO: t("This recording couldn't be processed. Please record again, or type your message."),
+        VOICE_MSG_QUOTA: t("The voice service has reached its usage limit. Wait a minute and try again, or type your message."),
+        VOICE_MSG_UNAVAILABLE: t("The voice service didn't respond. Please try again, or type your message."),
+    }
+    return shown.get(problem, problem)
+
+
 def _wav_is_silent(audio_bytes: bytes) -> bool:
     """
     True when a 16-bit PCM WAV recording has no audible sound (e.g. a muted or blocked mic).
@@ -843,8 +866,18 @@ def transcribe_audio(
     Transcribes a user's voice prompt into text using Google Gemini multimodal audio reasoning.
     Supports audio/wav, audio/mp3, audio/webm, audio/ogg, audio/aac, audio/m4a.
     Returns (transcript, problem). On success problem is "". On failure transcript is ""
-    and problem is a VOICE_MSG_* sentence to show the user (details are logged).
+    and problem is a VOICE_MSG_* sentence, in the user's language, to show the user (details are logged).
     """
+    text, problem = _transcribe_audio(audio_bytes, mime_type, api_key)
+    return text, _voice_problem_text(problem)
+
+
+def _transcribe_audio(
+    audio_bytes: bytes,
+    mime_type: str = "audio/wav",
+    api_key: Optional[str] = None,
+) -> Tuple[str, str]:
+    """transcribe_audio with the English VOICE_MSG_* constant as the problem."""
     if not audio_bytes or len(audio_bytes) < _MIN_AUDIO_BYTES:
         print(f"[TRANSCRIBE] Skipped: recording too short ({len(audio_bytes or b'')} bytes).")
         return "", VOICE_MSG_NO_SPEECH

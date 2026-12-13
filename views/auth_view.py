@@ -5,8 +5,11 @@ Manages user onboarding, credential verification, and routing to personal dashbo
 Designed for Streamlit Light Theme with clean enterprise aesthetics.
 """
 
+from html import escape
+
 import streamlit as st
 from services.auth_service import login_user, register_user
+from services.i18n import t
 
 
 def _load_projects_then_open(user):
@@ -16,7 +19,7 @@ def _load_projects_then_open(user):
     """
     from views import ui
     from views.dashboard_view import prepare_dashboard
-    with ui.busy("Signing you in...", cover=True):
+    with ui.busy(t("Signing you in..."), cover=True):
         try:
             prepare_dashboard(user)
         except Exception as err:
@@ -140,7 +143,7 @@ def render_auth_view():
 
     with center_col:
         st.markdown(
-            """
+            f"""
             <div style="text-align:center;margin:28px 0 24px">
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#B4532A" stroke-width="1.9"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -148,28 +151,27 @@ def render_auth_view():
                 </svg>
                 <h1 class="rv-title" style="font-size:2.4rem;margin-top:8px">RenovAIte</h1>
                 <p class="rv-sub" style="max-width:480px;margin:8px auto 0">
-                    Your AI companion for renovating and financing an older home in Germany:
-                    costs, legal checks, funding and offers, step by step.
+                    {escape(t("Your AI companion for renovating and financing an older home in Germany: costs, legal checks, funding and offers, step by step."))}
                 </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-        tab_login, tab_register = st.tabs(["Sign In", "Create Account"])
+        tab_login, tab_register = st.tabs([t("Sign In"), t("Create Account")])
 
         # -------------------------------------------------------------
         # Tab 1: Sign In (Login)
         # -------------------------------------------------------------
         with tab_login:
             st.markdown(
-                """
+                f"""
                 <div style="margin-top: 4px; margin-bottom: 4px;">
                     <h3 style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;">
-                        Sign In to Your Account
+                        {escape(t("Sign In to Your Account"))}
                     </h3>
                     <p style="color: #64748b; font-size: 0.95rem; margin: 0;">
-                        Enter your credentials to access your renovation portfolio and advisory chats.
+                        {escape(t("Enter your credentials to access your renovation portfolio and advisory chats."))}
                     </p>
                 </div>
                 """,
@@ -178,27 +180,27 @@ def render_auth_view():
 
             with st.form("login_form", clear_on_submit=False):
                 login_email = st.text_input(
-                    "Email Address",
+                    t("Email Address"),
                     key="login_email_input",
                     placeholder="name@example.com",
                 ).strip()
                 login_password = st.text_input(
-                    "Password",
+                    t("Password"),
                     type="password",
                     key="login_pwd_input",
-                    placeholder="Enter your password",
+                    placeholder=t("Enter your password"),
                 )
 
                 st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
                 login_submitted = st.form_submit_button(
-                    "Sign In",
+                    t("Sign In"),
                     type="primary",
                     use_container_width=True,
                 )
 
             if login_submitted:
                 if not login_email or not login_password:
-                    st.error("Please enter both email address and password.")
+                    st.error(t("Please enter both email address and password."))
                 else:
                     success, message, user_data = login_user(login_email, login_password)
                     if success and user_data:
@@ -206,20 +208,20 @@ def render_auth_view():
                         st.session_state.app_view = "dashboard"
                         _load_projects_then_open(user_data)
                     else:
-                        st.error(message)
+                        st.error(t(message))
 
         # -------------------------------------------------------------
         # Tab 2: Create Account (Registration)
         # -------------------------------------------------------------
         with tab_register:
             st.markdown(
-                """
+                f"""
                 <div style="margin-top: 4px; margin-bottom: 4px;">
                     <h3 style="font-size: 1.35rem; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;">
-                        Create Your Account
+                        {escape(t("Create Your Account"))}
                     </h3>
                     <p style="color: #64748b; font-size: 0.95rem; margin: 0;">
-                        Register to plan, evaluate, and manage your residential modernization projects.
+                        {escape(t("Register to plan, evaluate, and manage your residential modernization projects."))}
                     </p>
                 </div>
                 """,
@@ -228,40 +230,40 @@ def render_auth_view():
 
             with st.form("register_form", clear_on_submit=False):
                 reg_name = st.text_input(
-                    "Full Name",
+                    t("Full Name"),
                     key="reg_name_input",
-                    placeholder="e.g. Thomas Müller",
+                    placeholder=t("e.g. Thomas Müller"),
                 ).strip()
                 reg_email = st.text_input(
-                    "Email Address",
+                    t("Email Address"),
                     key="reg_email_input",
                     placeholder="name@example.com",
                 ).strip()
                 reg_password = st.text_input(
-                    "Password (minimum 6 characters)",
+                    t("Password (minimum 6 characters)"),
                     type="password",
                     key="reg_pwd_input",
-                    placeholder="Create a secure password",
+                    placeholder=t("Create a secure password"),
                 )
                 reg_confirm_password = st.text_input(
-                    "Confirm Password",
+                    t("Confirm Password"),
                     type="password",
                     key="reg_confirm_pwd_input",
-                    placeholder="Re-enter your password",
+                    placeholder=t("Re-enter your password"),
                 )
 
                 st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
                 reg_submitted = st.form_submit_button(
-                    "Create Account",
+                    t("Create Account"),
                     type="primary",
                     use_container_width=True,
                 )
 
             if reg_submitted:
                 if not reg_name or not reg_email or not reg_password:
-                    st.error("Please fill in all mandatory fields.")
+                    st.error(t("Please fill in all mandatory fields."))
                 elif reg_password != reg_confirm_password:
-                    st.error("Passwords do not match. Please verify your password entry.")
+                    st.error(t("Passwords do not match. Please verify your password entry."))
                 else:
                     success, message, user_data = register_user(reg_name, reg_email, reg_password)
                     if success and user_data:
@@ -269,4 +271,4 @@ def render_auth_view():
                         st.session_state.app_view = "dashboard"
                         _load_projects_then_open(user_data)
                     else:
-                        st.error(message)
+                        st.error(t(message))

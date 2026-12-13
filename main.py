@@ -70,7 +70,7 @@ def main():
                 if cfg.get("is_configured") and not user_exists_in_s3(user_email):
                     from state import logout
                     logout()
-                    st.warning("⚠️ Session expired: Your user account was deleted from AWS S3 cloud storage. Please register a new account.")
+                    st.warning("Your session has ended. Please sign in again.")
                     render_auth_view()
                     return
             except Exception:

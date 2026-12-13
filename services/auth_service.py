@@ -111,7 +111,7 @@ def register_user(full_name: str, email: str, password: str) -> Tuple[bool, str,
     # 1. Verify against AWS S3
     if cfg.get("is_configured"):
         if user_exists_in_s3(clean_email):
-            return False, f"An account with email '{clean_email}' already exists in AWS S3. Please sign in.", None
+            return False, "An account with this email already exists. Please sign in.", None
 
     user_id = str(uuid.uuid4())
     pwd_hash, salt = hash_password(password)
@@ -128,7 +128,7 @@ def register_user(full_name: str, email: str, password: str) -> Tuple[bool, str,
             salt=salt,
         )
         if not s3_ok:
-            return False, "AWS S3 Error: Unable to persist new user to cloud storage. Please check AWS credentials and network.", None
+            return False, "We couldn't create your account right now. Please try again later.", None
 
     # 3. Store in local SQLite
     conn = get_connection()
@@ -143,7 +143,8 @@ def register_user(full_name: str, email: str, password: str) -> Tuple[bool, str,
                 (user_id, clean_email, pwd_hash, salt, clean_name, created_at),
             )
     except Exception as exc:
-        return False, f"Registration database error: {str(exc)}", None
+        print(f"[AUTH] Registration failed: {exc}")
+        return False, "We couldn't create your account right now. Please try again later.", None
     finally:
         conn.close()
 
@@ -154,7 +155,7 @@ def register_user(full_name: str, email: str, password: str) -> Tuple[bool, str,
         "created_at": created_at,
     }
 
-    return True, "Registration successful! Account synchronized to AWS S3.", user_data
+    return True, "Registration successful!", user_data
 
 
 def login_user(email: str, password: str) -> Tuple[bool, str, Optional[Dict]]:
@@ -199,7 +200,7 @@ def login_user(email: str, password: str) -> Tuple[bool, str, Optional[Dict]]:
 
             return (
                 False,
-                "This account was not found in AWS S3 cloud storage (it was deleted or not registered). Please register a new account.",
+                "Invalid email or password.",
                 None,
             )
 
@@ -282,7 +283,8 @@ def login_user(email: str, password: str) -> Tuple[bool, str, Optional[Dict]]:
         }
         return True, "Login successful!", user_data
     except Exception as exc:
-        return False, f"Login error: {str(exc)}", None
+        print(f"[AUTH] Login failed: {exc}")
+        return False, "We couldn't sign you in right now. Please try again later.", None
     finally:
         conn.close()
 
